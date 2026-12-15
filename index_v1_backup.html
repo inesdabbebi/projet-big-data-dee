@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>PhishGuard AI - Website threat analysis</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5.5v6c0 4.8 3.2 8.6 8 10.5 4.8-1.9 8-5.7 8-10.5v-6z' fill='%23a99bff'/%3E%3C/svg%3E">
+
+<style>
+:root {
+    --ink: #080b1c;
+    --plum: #120f2e;
+    --pearl: #f2f3ff;
+    --mist: #aab1d6;
+    --dim: #7b83ab;
+
+    --line: rgba(255, 255, 255, .10);
+    --line-soft: rgba(255, 255, 255, .06);
+    --glass: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .035));
+
+    --orchid: #a99bff;
+    --rose: #f096b8;
+    --apricot: #f1d3a8;
+
+    /* Chart-mark hues (validated for a dark surface). */
+    --zen: #22a99b;
+    --zen-soft: #5fe0d2;
+    --zen-wash: rgba(34, 169, 155, .16);
+    --p3: #8f78f5;
+    --p3-soft: #c0b0ff;
+    --p3-wash: rgba(143, 120, 245, .18);
+
+    /* Outcome marks (ring, trail, KPI icons). Validated on the dark surface:
+       lightness band, color-blind separation and contrast all pass. */
+    --c-bad: #e2587a;
+    --c-near: #bd8a26;
+    --c-ok: #3d9be0;
+
+    --font: "Segoe UI Variable Display", "Segoe UI", "SF Pro Display", Inter, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+
+    --tone-a: #a99bff;
+    --tone-b: #f096b8;
+    --tone-glow: rgba(169, 155, 255, .22);
+    --tone-bg: rgba(169, 155, 255, .14);
+    --tone-line: rgba(169, 155, 255, .38);
+    --tone-ink: #d4ccff;
+}
+
+[data-tone="ok"] {
+    --tone-a: #4aa8e8; --tone-b: #7fd0ee;
+    --tone-glow: rgba(74, 168, 232, .30); --tone-bg: rgba(74, 168, 232, .13);
+    --tone-line: rgba(74, 168, 232, .40); --tone-ink: #b8dcfa;
+}
+[data-tone="near"] {
+    --tone-a: #e8b254; --tone-b: #e88d62;
+    --tone-glow: rgba(232, 178, 84, .30); --tone-bg: rgba(232, 178, 84, .13);
+    --tone-line: rgba(232, 178, 84, .42); --tone-ink: #f4dcae;
+}
+[data-tone="bad"] {
+    --tone-a: #ec6284; --tone-b: #f2a77d;
+    --tone-glow: rgba(236, 98, 132, .34); --tone-bg: rgba(236, 98, 132, .14);
+    --tone-line: rgba(236, 98, 132, .44); --tone-ink: #f8bfcc;
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; background: #120f2e; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--pearl);
+    background:
+        radial-gradient(900px 560px at 88% -6%, rgba(169, 155, 255, .22), transparent 62%),
+        radial-gradient(700px 480px at 100% 40%, rgba(240, 150, 184, .08), transparent 64%),
+        radial-gradient(820px 600px at 4% 104%, rgba(61, 155, 224, .11), transparent 62%),
+        linear-gradient(165deg, var(--ink) 0%, var(--plum) 58%, #170f36 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+}
+
+button, input, textarea { font: inherit; color: inherit; }
+
+button { cursor: pointer; }
+
+.icon {
+    width: 20px; height: 20px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+}
+
+.sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+:focus-visible {
+    outline: 2px solid var(--orchid);
+    outline-offset: 2px;
+}
+
+/* ---------- layout ---------- */
+
+.app {
+    display: grid;
+    grid-template-columns: 252px minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.sidebar {
+    position: sticky; top: 0; height: 100vh;
+    display: flex; flex-direction: column; gap: 28px;
+    padding: 28px 18px 22px;
+    background: linear-gradient(180deg, rgba(169, 155, 255, .10), rgba(8, 11, 28, .0) 46%), rgba(10, 12, 30, .55);
+    border-right: 1px solid var(--line-soft);
+    backdrop-filter: blur(20px);
+}
+
+.brand { text-align: center; padding: 4px 8px 0; }
+.brand svg { width: 58px; height: 64px; filter: drop-shadow(0 6px 18px rgba(169, 155, 255, .5)); }
+.brand-name { margin: 10px 0 2px; font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
+.brand-name span { font-weight: 450; color: var(--orchid); }
+.brand-sub { margin: 0; font-size: 12.5px; color: var(--mist); line-height: 1.35; }
+
+.nav { display: flex; flex-direction: column; gap: 4px; }
+
+.nav-item {
+    display: flex; align-items: center; gap: 12px;
+    width: 100%; padding: 11px 14px;
+    border: 1px solid transparent; border-radius: 13px;
+    background: transparent; color: var(--mist);
+    font-size: 15px; text-align: left;
+    transition: background .2s, color .2s, border-color .2s;
+}
+.nav-item:hover { background: rgba(255, 255, 255, .05); color: var(--pearl); }
+.nav-item[aria-current="page"] {
+    color: var(--pearl); font-weight: 600;
+    background: linear-gradient(90deg, rgba(169, 155, 255, .28), rgba(240, 150, 184, .13));
+    border-color: rgba(169, 155, 255, .34);
+    box-shadow: 0 8px 28px -12px rgba(169, 155, 255, .8);
+}
+
+.side-note {
+    margin-top: auto; padding: 16px;
+    border: 1px solid var(--line-soft); border-radius: 16px;
+    background: rgba(255, 255, 255, .035);
+    font-size: 12.5px; line-height: 1.5; color: var(--mist);
+}
+.side-note strong { display: block; margin-bottom: 4px; color: var(--pearl); font-weight: 600; font-size: 13px; }
+
+main { padding: 30px clamp(18px, 3vw, 42px) 48px; min-width: 0; }
+
+.view[hidden] { display: none; }
+
+/* ---------- hero ---------- */
+
+.hero {
+    position: relative;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px;
+    align-items: center;
+    margin-bottom: 26px;
+}
+
+.hero h1 {
+    margin: 0 0 10px;
+    font-size: clamp(32px, 4.4vw, 52px);
+    line-height: 1.04; font-weight: 600; letter-spacing: -.035em;
+    background: linear-gradient(100deg, #ffffff 0%, #e8e3ff 55%, #f6dde8 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+.hero p { margin: 0; max-width: 56ch; color: var(--mist); font-size: 16px; line-height: 1.55; }
+
+.hero-art { width: clamp(220px, 26vw, 330px); height: auto; overflow: visible; }
+
+.api-pill {
+    display: inline-flex; align-items: center; gap: 9px;
+    margin-bottom: 18px; padding: 6px 13px 6px 11px;
+    border: 1px solid var(--line); border-radius: 99px;
+    background: rgba(255, 255, 255, .05);
+    font-size: 13px; color: var(--mist);
+    transition: border-color .2s, background .2s;
+}
+.api-pill:hover { background: rgba(255, 255, 255, .09); }
+.api-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+.api-pill[data-state="ready"] .api-dot { background: #4aa8e8; box-shadow: 0 0 0 4px rgba(74, 168, 232, .16); }
+.api-pill[data-state="degraded"] .api-dot { background: #e8b254; box-shadow: 0 0 0 4px rgba(232, 178, 84, .16); }
+.api-pill[data-state="offline"] .api-dot { background: #ec6284; box-shadow: 0 0 0 4px rgba(236, 98, 132, .16); }
+
+/* ---------- panels ---------- */
+
+.panel {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(1.25);
+    box-shadow: 0 30px 60px -34px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.analyze { display: grid; gap: 22px; padding: 24px 28px 26px; margin-bottom: 18px; }
+
+.analyze-title { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 18px; font-weight: 600; }
+.analyze-title .badge {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(135deg, rgba(169, 155, 255, .30), rgba(240, 150, 184, .18));
+    border: 1px solid rgba(169, 155, 255, .34);
+}
+
+.field { display: flex; flex-direction: column; min-width: 0; }
+.field-label { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; font-size: 14.5px; font-weight: 600; }
+.field-label .icon { color: var(--orchid); }
+.field-label small { font-weight: 400; font-size: 12.5px; color: var(--dim); }
+.field-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin-top: 10px; font-size: 12.5px; color: var(--dim); }
+
+.input, .textarea {
+    width: 100%; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: rgba(6, 8, 22, .45); color: var(--pearl);
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.input-lg { padding: 14px 16px; font-size: 16px; }
+.input::placeholder, .textarea::placeholder { color: var(--dim); }
+.input:hover, .textarea:hover { border-color: rgba(255, 255, 255, .2); }
+.input:focus, .textarea:focus {
+    outline: none; border-color: var(--orchid);
+    box-shadow: 0 0 0 4px rgba(169, 155, 255, .18);
+}
+.textarea { resize: none; line-height: 1.45; }
+
+.ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 13px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: rgba(255, 255, 255, .045); color: var(--pearl);
+    font-size: 13px; white-space: nowrap; cursor: pointer;
+    transition: background .2s, border-color .2s;
+}
+.ghost:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .22); }
+.ghost .icon { width: 16px; height: 16px; }
+
+/* Evidence: two identical frames (same width, same height, same parts) */
+.evidence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+
+.frame {
+    display: flex; flex-direction: column; min-width: 0;
+    border: 1px solid var(--line); border-radius: 18px;
+    background: rgba(6, 8, 22, .30);
+    transition: border-color .25s, box-shadow .25s;
+}
+.frame:focus-within { border-color: rgba(169, 155, 255, .5); box-shadow: 0 0 0 4px rgba(169, 155, 255, .10); }
+
+.frame-head { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line-soft); }
+.frame-icon {
+    display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 11px; color: var(--orchid);
+    background: linear-gradient(135deg, rgba(169, 155, 255, .22), rgba(240, 150, 184, .10));
+    border: 1px solid rgba(169, 155, 255, .28);
+}
+.frame-icon .icon { width: 19px; height: 19px; }
+.frame-title { flex: 1; min-width: 0; line-height: 1.25; }
+.frame-title label, .frame-title .frame-label { display: block; font-size: 14.5px; font-weight: 600; }
+.frame-title small { display: block; font-size: 12.5px; color: var(--dim); }
+
+.frame-state {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 4px 11px; border-radius: 99px;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, .03);
+    font-size: 12px; color: var(--dim);
+    transition: color .25s, border-color .25s, background .25s;
+}
+.frame-state .icon { display: none; width: 13px; height: 13px; stroke-width: 2.6; }
+.frame-state[data-state="ready"] { color: #b8dcfa; border-color: rgba(74, 168, 232, .42); background: rgba(74, 168, 232, .10); }
+.frame-state[data-state="ready"] .icon { display: block; }
+
+.frame-body { display: flex; height: 214px; padding: 14px 16px; }
+.frame-body .textarea, .frame-body .drop-wrap { flex: 1; height: 100%; min-width: 0; }
+.frame-body .textarea { border-color: var(--line-soft); background: rgba(6, 8, 22, .42); }
+
+.frame-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 54px; padding: 10px 16px; border-top: 1px solid var(--line-soft);
+    font-size: 12.5px; color: var(--dim);
+}
+.frame-foot > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.frame-foot > #charCount { flex: none; overflow: visible; }
+
+.drop-wrap { position: relative; display: flex; }
+.drop {
+    position: relative; flex: 1; display: grid; place-items: center; text-align: center;
+    padding: 14px;
+    border: 1.5px dashed rgba(255, 255, 255, .18); border-radius: 12px;
+    background: rgba(6, 8, 22, .42);
+    cursor: pointer; overflow: hidden;
+    transition: border-color .2s, background .2s;
+}
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--orchid); background: rgba(169, 155, 255, .07); }
+.drop .icon { width: 30px; height: 30px; color: var(--orchid); }
+.drop-title { font-size: 14px; font-weight: 600; }
+.drop-hint { font-size: 12px; color: var(--dim); }
+.drop-inner { display: grid; justify-items: center; gap: 4px; }
+.drop.has-file { border-style: solid; border-color: var(--line-soft); }
+.drop.has-file .drop-inner { display: none; }
+.drop-preview { display: none; position: absolute; inset: 0; }
+.drop.has-file .drop-preview { display: block; }
+.drop-preview img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.drop-preview span {
+    position: absolute; left: 8px; bottom: 8px; right: 44px;
+    padding: 4px 9px; border-radius: 8px;
+    background: rgba(8, 11, 28, .78); font-size: 12px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.drop-remove {
+    position: absolute; right: 8px; bottom: 8px; z-index: 2;
+    display: none; place-items: center; width: 28px; height: 28px; padding: 0;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: rgba(8, 11, 28, .82); color: var(--pearl);
+}
+.drop-wrap.has-file .drop-remove { display: grid; }
+.drop-remove:hover { background: rgba(236, 98, 132, .3); }
+.drop-remove .icon { width: 15px; height: 15px; color: inherit; }
+
+.analyze-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    padding-top: 20px; border-top: 1px solid var(--line-soft);
+}
+
+.cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    flex: none; min-width: 230px; padding: 15px 24px; border: 0; border-radius: 15px;
+    background: linear-gradient(115deg, #8d7df2 0%, #b690ea 56%, #e9a6c6 100%);
+    color: #fff; font-weight: 650; font-size: 16px;
+    box-shadow: 0 16px 34px -14px rgba(170, 140, 235, .9), inset 0 1px 0 rgba(255, 255, 255, .35);
+    transition: transform .2s var(--ease), box-shadow .2s, filter .2s;
+}
+.cta:hover { transform: translateY(-1px); filter: brightness(1.07); box-shadow: 0 20px 38px -14px rgba(170, 140, 235, 1), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.cta:disabled { cursor: progress; filter: saturate(.6) brightness(.9); transform: none; }
+.cta .icon { width: 21px; height: 21px; }
+
+.spinner {
+    display: none; width: 19px; height: 19px; border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, .35); border-top-color: #fff;
+    animation: spin .8s linear infinite;
+}
+.cta[aria-busy="true"] .spinner { display: block; }
+.cta[aria-busy="true"] .icon { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.mode-line { margin: 0; flex: 1; font-size: 13.5px; color: var(--mist); line-height: 1.45; }
+
+.notice {
+    margin: 0 0 18px; padding: 13px 18px;
+    border: 1px solid rgba(232, 178, 84, .4); border-radius: 14px;
+    background: rgba(232, 178, 84, .09); color: #f4e0b8;
+    font-size: 14px;
+}
+.notice[data-kind="error"] { border-color: rgba(236, 98, 132, .46); background: rgba(236, 98, 132, .1); color: #f8c9d4; }
+.notice[hidden] { display: none; }
+
+/* ---------- scan overview (KPIs) ---------- */
+
+.kpis { margin-bottom: 24px; }
+.kpi-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0 4px 12px; }
+.kpi-head h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.kpi-head p { margin: 0; font-size: 12.5px; color: var(--dim); }
+
+.kpi-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; }
+
+.kpi {
+    position: relative; display: flex; flex-direction: column; gap: 4px;
+    min-height: 192px; padding: 18px 20px 16px;
+    border: 1px solid var(--line); border-radius: 22px; background: var(--glass);
+    box-shadow: 0 24px 50px -34px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.kpi::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(250px 140px at 0% 0%, var(--k-wash, transparent), transparent 72%);
+}
+.kpi > * { position: relative; }
+.kpi[data-kind="total"] { --k: var(--orchid); --k-wash: rgba(169, 155, 255, .18); --k-ink: #d9d3ff; }
+.kpi[data-kind="bad"] { --k: var(--c-bad); --k-wash: rgba(226, 88, 122, .20); --k-ink: #f8bfcc; }
+.kpi[data-kind="ok"] { --k: var(--c-ok); --k-wash: rgba(61, 155, 224, .20); --k-ink: #b8dcfa; }
+
+.kpi-top { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--mist); }
+.kpi-icon {
+    display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 10px;
+    color: var(--k-ink); background: var(--k-wash);
+    border: 1px solid var(--line);
+    border: 1px solid color-mix(in srgb, var(--k) 45%, transparent);
+}
+.kpi-icon .icon { width: 17px; height: 17px; }
+.kpi-valrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: auto; }
+.kpi-valrow .kpi-value { margin-top: 0; }
+.kpi-pct {
+    margin-bottom: 6px; padding: 3px 10px; border-radius: 99px;
+    font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--k-ink);
+    background: var(--k-wash); border: 1px solid var(--line);
+    border: 1px solid color-mix(in srgb, var(--k) 40%, transparent);
+}
+.kpi-bar { height: 6px; margin-top: 12px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.kpi-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--k); transition: width 1s var(--ease); }
+.kpi-value { margin-top: auto; font-size: 50px; font-weight: 600; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+.kpi-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.4; }
+
+/* Trail: the last scans, one capsule each, height = phishing score */
+.trail { display: flex; align-items: flex-end; gap: 4px; height: 44px; margin-top: 12px; }
+.cap {
+    position: relative; flex: 1 1 0; max-width: 14px; min-width: 4px; border-radius: 99px;
+    background: var(--k-cap, var(--c-ok));
+}
+.cap[data-kind="bad"] { --k-cap: var(--c-bad); }
+.cap[data-kind="near"] { --k-cap: var(--c-near); }
+.cap[data-kind="ok"] { --k-cap: var(--c-ok); }
+.cap.off { height: 5px; background: rgba(255, 255, 255, .10); }
+.trail.animate .cap:not(.off) { animation: rise .7s var(--ease) both; animation-delay: calc(var(--i) * 22ms); transform-origin: bottom; }
+@keyframes rise { from { transform: scaleY(.1); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+.cap[data-tip]:hover::after {
+    content: attr(data-tip); position: absolute; z-index: 6; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+    padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: #1a1740;
+    font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--pearl); pointer-events: none;
+}
+.trail-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--dim); }
+.trail-key i { display: inline-block; width: 14px; height: 7px; margin-right: 7px; border-radius: 99px; vertical-align: 1px; background: var(--c-ok); }
+.trail-key .k-bad { background: var(--c-bad); }
+.trail-key .k-near { background: var(--c-near); }
+
+/* Ring: phishing share of all scans */
+.kpi-ring { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; --k: var(--c-bad); --k-wash: rgba(169, 155, 255, .12); }
+.ring { position: relative; width: 112px; height: 112px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.ring circle { fill: none; stroke-width: 12; }
+.ring .ring-track { stroke: rgba(255, 255, 255, .08); }
+.ring .ring-bad, .ring .ring-ok { transition: stroke-dasharray 1s var(--ease), stroke-dashoffset 1s var(--ease); }
+.ring .ring-bad { stroke: var(--c-bad); }
+.ring .ring-ok { stroke: var(--c-ok); }
+.ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-variant-numeric: tabular-nums; }
+.ring-center b { font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+.ring-center span { margin-top: 3px; font-size: 11.5px; color: var(--mist); }
+.ring-text h3 { margin: 0 0 3px; font-size: 15px; font-weight: 600; }
+.ring-text p { margin: 0 0 10px; font-size: 12.5px; color: var(--dim); line-height: 1.4; }
+
+/* ---------- results ---------- */
+
+.results-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 36px; margin: 6px 4px 12px; color: var(--mist); font-size: 13.5px; }
+.demo-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 12px; border-radius: 99px;
+    border: 1px solid rgba(232, 178, 84, .45); background: rgba(232, 178, 84, .1); color: #f4dcae;
+    font-size: 12.5px; font-weight: 600;
+}
+.demo-tag[hidden] { display: none; }
+.results-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+#resultsHint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+.risk {
+    position: relative; overflow: hidden;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.05fr); gap: 34px; align-items: center;
+    padding: 26px 34px; margin-bottom: 18px;
+    border-radius: 28px;
+    background:
+        radial-gradient(560px 260px at 12% 50%, var(--tone-glow), transparent 70%),
+        var(--glass);
+    transition: background .6s;
+}
+.risk::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(120deg, var(--tone-line), transparent 38%, transparent 70%, var(--tone-line));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+}
+
+.gauge { position: relative; width: 184px; height: 184px; }
+.gauge svg { width: 100%; height: 100%; overflow: visible; }
+.gauge .track { fill: none; stroke: rgba(255, 255, 255, .085); stroke-width: 11; }
+.gauge .arc {
+    fill: none; stroke: url(#gaugeGradient); stroke-width: 11; stroke-linecap: round;
+    stroke-dasharray: 464.96; stroke-dashoffset: 464.96;
+    transition: stroke-dashoffset 1.1s var(--ease);
+    filter: drop-shadow(0 0 9px var(--tone-glow));
+}
+.gauge .tick { stroke: var(--pearl); stroke-width: 2.4; stroke-linecap: round; opacity: 0; transition: opacity .4s .6s; }
+.gauge.has-score .tick { opacity: .95; }
+.gauge-value {
+    position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.gauge-number { font-size: 38px; font-weight: 650; letter-spacing: -.03em; line-height: 1; }
+.gauge-unit { margin-top: 6px; font-size: 12px; color: var(--mist); }
+
+.risk-main h2 { margin: 0 0 3px; font-size: 21px; font-weight: 630; letter-spacing: -.01em; }
+.risk-main p { margin: 0 0 16px; color: var(--mist); font-size: 14px; }
+
+.pill {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 9px 17px 9px 14px; border-radius: 99px;
+    border: 1px solid var(--tone-line); background: var(--tone-bg); color: var(--tone-ink);
+    font-size: 16px; font-weight: 650;
+}
+.pill .icon { width: 20px; height: 20px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+    border: 1px solid var(--line); border-radius: 99px; background: rgba(255, 255, 255, .04);
+    font-size: 12.5px; color: var(--mist); font-variant-numeric: tabular-nums;
+}
+.chip .icon { width: 14px; height: 14px; }
+.chip[data-kind="ok"] { color: #b8dcfa; border-color: rgba(74, 168, 232, .35); background: rgba(74, 168, 232, .08); }
+.chip[data-kind="warn"] { color: #f4dcae; border-color: rgba(232, 178, 84, .38); background: rgba(232, 178, 84, .08); }
+
+.risk-note { padding-left: 30px; border-left: 1px solid var(--line); }
+.risk-note h3 { margin: 0 0 6px; font-size: 17px; font-weight: 630; color: var(--tone-ink); }
+.risk-note p { margin: 0; color: var(--mist); font-size: 14.5px; line-height: 1.6; }
+
+.branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+
+.branch { padding: 22px 26px 22px; overflow: hidden; border-radius: 22px; }
+.branch::before {
+    content: ""; position: absolute; left: 22px; right: 22px; top: 0; height: 2px; border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, var(--b-soft), transparent);
+}
+.branch::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(420px 180px at 0% 0%, var(--b-wash), transparent 70%);
+}
+.branch > * { position: relative; z-index: 1; }
+.branch[data-branch="zenodo"] { --b: var(--zen); --b-soft: var(--zen-soft); --b-wash: var(--zen-wash); }
+.branch[data-branch="phish360"] { --b: var(--p3); --b-soft: var(--p3-soft); --b-wash: var(--p3-wash); }
+
+.branch-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 18px; }
+.branch-icon {
+    display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 13px;
+    color: var(--b-soft); background: var(--b-wash); border: 1px solid color-mix(in srgb, var(--b) 45%, transparent);
+}
+.branch-icon .icon { width: 24px; height: 24px; }
+.branch-title { flex: 1 1 170px; min-width: 0; }
+.branch-title h3 { margin: 0; font-size: 18px; font-weight: 630; }
+.branch-title p { margin: 1px 0 0; font-size: 13px; color: var(--mist); }
+.branch-pill {
+    flex: none; padding: 6px 13px; border-radius: 99px;
+    border: 1px solid color-mix(in srgb, var(--b) 50%, transparent); background: var(--b-wash);
+    color: var(--pearl); font-size: 13px; font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.branch-pill[data-idle="true"] { color: var(--dim); font-weight: 500; border-color: var(--line); background: rgba(255, 255, 255, .03); }
+
+.metric {
+    display: grid; grid-template-columns: 138px minmax(0, 1fr) 58px; gap: 14px; align-items: center;
+    padding: 12px 14px; border-radius: 13px; background: rgba(6, 8, 22, .3); border: 1px solid var(--line-soft);
+}
+.metric + .metric { margin-top: 10px; }
+.metric-label { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--pearl); white-space: nowrap; }
+.metric-label .icon { width: 18px; height: 18px; color: var(--b-soft); }
+.bar { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .09); overflow: hidden; }
+.bar-fill {
+    display: block; width: 0; height: 100%; border-radius: 99px; background: var(--b);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--b) 70%, transparent);
+    transition: width 1s var(--ease);
+}
+.metric-val { text-align: right; font-size: 14.5px; font-weight: 620; font-variant-numeric: tabular-nums; }
+.metric[data-idle="true"] .metric-val { color: var(--dim); font-weight: 400; }
+.branch-note { margin: 12px 2px 0; font-size: 13px; color: var(--dim); }
+.branch-note[hidden] { display: none; }
+
+.summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; padding: 22px 30px; border-radius: 22px; }
+.summary-icon {
+    display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px;
+    color: var(--apricot); background: linear-gradient(135deg, rgba(241, 211, 168, .2), rgba(240, 150, 184, .12));
+    border: 1px solid rgba(241, 211, 168, .34);
+}
+.summary-icon .icon { width: 28px; height: 28px; }
+.summary h2 { margin: 0 0 6px; font-size: 18px; font-weight: 630; }
+.summary p { margin: 0; max-width: 92ch; color: var(--mist); font-size: 14.5px; line-height: 1.65; }
+.summary p strong { color: var(--pearl); font-weight: 620; font-variant-numeric: tabular-nums; }
+
+details.notes { margin-top: 14px; font-size: 13.5px; color: var(--mist); }
+details.notes summary { cursor: pointer; width: fit-content; color: var(--pearl); }
+details.notes ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.6; }
+
+/* ---------- other views ---------- */
+
+.page-title { margin: 0 0 6px; font-size: clamp(26px, 3vw, 36px); font-weight: 640; letter-spacing: -.025em; }
+.page-sub { margin: 0 0 24px; color: var(--mist); max-width: 62ch; }
+
+.card { padding: 22px 26px; margin-bottom: 18px; }
+.card h2 { margin: 0 0 14px; font-size: 18px; font-weight: 630; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.row .input { flex: 1 1 320px; width: auto; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tile { padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 14px; background: rgba(6, 8, 22, .35); }
+.tile b { display: block; font-size: 26px; font-weight: 640; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.tile span { font-size: 13px; color: var(--mist); }
+
+.kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 18px; margin: 0; }
+.kv dt { color: var(--mist); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+.entry {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center;
+    width: 100%; padding: 14px 18px; text-align: left;
+    border: 1px solid var(--line-soft); border-radius: 16px; background: rgba(255, 255, 255, .04);
+    transition: background .2s, border-color .2s;
+}
+.entry:hover { background: rgba(255, 255, 255, .08); border-color: var(--line); }
+.entry-dot { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--tone-line); background: var(--tone-bg); color: var(--tone-ink); }
+.entry-url { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-meta { margin-top: 2px; font-size: 12.5px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.entry-score { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; font-size: 17px; }
+.entry-score small { display: block; font-size: 12px; font-weight: 500; color: var(--tone-ink); }
+
+.empty { padding: 34px 20px; text-align: center; color: var(--mist); }
+.empty p { margin: 0 0 14px; }
+
+.model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.model { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line-soft); background: rgba(6, 8, 22, .32); }
+.model h3 { margin: 0 0 2px; font-size: 16px; font-weight: 620; }
+.model p { margin: 0 0 8px; font-size: 13.5px; color: var(--mist); }
+.model .err { margin: 8px 0 0; font-size: 12.5px; color: #f8c9d4; overflow-wrap: anywhere; }
+
+.formula { margin: 0 0 8px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.formula b { color: var(--pearl); font-weight: 620; }
+.formula-name { color: var(--mist); }
+
+.settings-form { display: grid; gap: 14px; max-width: 560px; }
+.settings-form label { font-weight: 600; font-size: 14.5px; }
+.settings-form small { display: block; margin-top: 6px; color: var(--dim); font-size: 12.5px; }
+.danger { border-color: rgba(236, 98, 132, .4); color: #f8c9d4; }
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1440px) {
+    .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpi-total { grid-column: 1 / -1; min-height: 0; }
+    .kpi-total .kpi-value { margin-top: 10px; }
+    .kpi-ring { gap: 14px; }
+    .kpi-ring .ring { width: 96px; height: 96px; }
+    .kpi-ring .ring-center b { font-size: 22px; }
+    .kpi-ring .trail-key { display: none; }
+}
+
+@media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-ring { grid-column: 1 / -1; gap: 18px; }
+    .kpi-ring .trail-key { display: flex; }
+    .kpi-ring .ring { width: 104px; height: 104px; }
+    .kpi-ring .ring-center b { font-size: 24px; }
+}
+
+@media (max-width: 1440px) and (min-width: 761px) {
+    .kpi-total {
+        display: grid; align-items: end; column-gap: 40px;
+        grid-template-columns: minmax(180px, auto) minmax(0, 1fr);
+        grid-template-areas: "top trail" "value trail" "sub key";
+    }
+    .kpi-total .kpi-top { grid-area: top; align-self: start; }
+    .kpi-total .kpi-value { grid-area: value; margin-top: 8px; }
+    .kpi-total .kpi-sub { grid-area: sub; }
+    .kpi-total .trail { grid-area: trail; height: 78px; margin-top: 0; justify-content: space-between; }
+    .kpi-total .cap { max-width: 20px; }
+    .kpi-total .trail-key { grid-area: key; margin: 0; }
+}
+
+@media (max-width: 1240px) {
+    .risk { grid-template-columns: auto minmax(0, 1fr); }
+    .risk-note { grid-column: 1 / -1; padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+@media (max-width: 960px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+    .brand { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0; flex: none; }
+    .brand svg { width: 30px; height: 34px; }
+    .brand-name { margin: 0; font-size: 18px; }
+    .brand-sub, .side-note { display: none; }
+    .nav { flex-direction: row; gap: 4px; }
+    .nav-item { width: auto; padding: 9px 13px; white-space: nowrap; font-size: 14px; }
+    .branches, .model-grid { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; }
+    .hero-art { display: none; }
+}
+
+@media (max-width: 760px) {
+    .analyze { padding: 18px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-ring { grid-column: 1 / -1; }
+    .kpi-ring .trail-key { display: flex; }
+    .kpi-ring .ring { width: 104px; height: 104px; }
+    .evidence { grid-template-columns: 1fr; }
+    .frame-body { height: 190px; }
+    .frame-foot { padding: 10px 12px; }
+    .ghost { padding: 8px 10px; gap: 6px; }
+    .analyze-foot { flex-direction: column; align-items: stretch; gap: 14px; }
+    .cta { min-width: 0; }
+    .kpi { padding: 16px; }
+    .kpi-value { font-size: 42px; }
+    .kpi-ring { gap: 14px; }
+    .risk { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 24px 20px; gap: 22px; }
+    .risk .chips { justify-content: center; }
+    .risk-note { text-align: left; }
+    .branch { padding: 18px; }
+    .branch-pill { margin-left: 58px; }
+    .metric { grid-template-columns: 1fr 52px; row-gap: 8px; }
+    .metric .bar { grid-column: 1 / -1; grid-row: 2; }
+    .metric-val { grid-row: 1; grid-column: 2; }
+    .summary { grid-template-columns: 1fr; gap: 14px; }
+    .entry { grid-template-columns: auto minmax(0, 1fr); }
+    .entry-score { grid-column: 2; text-align: left; }
+    .kv { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+</style>
+</head>
+
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+    <linearGradient id="brandGradient" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#a99bff"/>
+        <stop offset="1" stop-color="#f096b8"/>
+    </linearGradient>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-8"/><path d="M12 20V5"/><path d="M19 20v-5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.2"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.2"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9.5 13h6M9.5 17h6"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5"/><path d="m7.5 9.5 4.5-4.5 4.5 4.5"/><path d="M5 19h14"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.4 3 7.9 7.5 9.5 4.5-1.6 7.5-5.1 7.5-9.5V6z"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.4 3 7.9 7.5 9.5 4.5-1.6 7.5-5.1 7.5-9.5V6z"/><path d="m8.8 12 2.4 2.4 4.2-4.6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.3"/><path d="M12 17v.1"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9 2.8V6M15 2.8V6M9 18v3.2M15 18v3.2M2.8 9H6M2.8 15H6M18 9h3.2M18 15h3.2"/><path d="M10 10h4v4h-4z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8v.1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6.5 7l1 13h11l1-13"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4.5L20 15"/><path d="M20 20v-5h-5"/></symbol>
+</defs>
+</svg>
+
+<div class="app">
+
+<aside class="sidebar">
+    <div class="brand">
+        <svg viewBox="0 0 58 64" aria-hidden="true">
+            <path d="M29 4 6 13v17c0 14 9.6 24.4 23 30 13.4-5.6 23-16 23-30V13z" fill="rgba(154,134,255,.16)" stroke="url(#brandGradient)" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M22.5 44V18h8.2a8.3 8.3 0 0 1 0 16.6H22.5" fill="none" stroke="url(#brandGradient)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+            <p class="brand-name">PhishGuard <span>AI</span></p>
+            <p class="brand-sub">Multimodal phishing<br>detection platform</p>
+        </div>
+    </div>
+
+    <nav class="nav" aria-label="Main">
+        <button class="nav-item" data-view="dashboard" aria-current="page"><svg class="icon"><use href="#i-home"/></svg>Dashboard</button>
+        <button class="nav-item" data-view="url"><svg class="icon"><use href="#i-link"/></svg>URL analysis</button>
+        <button class="nav-item" data-view="history"><svg class="icon"><use href="#i-clock"/></svg>Scan history</button>
+        <button class="nav-item" data-view="insights"><svg class="icon"><use href="#i-chart"/></svg>Model insights</button>
+        <button class="nav-item" data-view="settings"><svg class="icon"><use href="#i-sliders"/></svg>Settings</button>
+    </nav>
+
+    <div class="side-note">
+        <strong>Research prototype</strong>
+        The URL is analyzed as text and is never visited. Scores are experimental outputs from your trained models.
+    </div>
+</aside>
+
+<main>
+
+<!-- ================= Dashboard ================= -->
+<section id="view-dashboard" class="view">
+
+    <header class="hero">
+        <div>
+            <button type="button" class="api-pill" id="apiPill" data-state="unknown" title="Open model insights">
+                <span class="api-dot"></span><span id="apiPillText">Checking API</span>
+            </button>
+            <h1>Website threat analysis</h1>
+            <p>Multimodal analysis that scores a website from its URL, its page content and a screenshot, then fuses the evidence from two independent model branches.</p>
+        </div>
+
+        <svg class="hero-art" viewBox="0 0 340 214" aria-hidden="true">
+            <defs>
+                <linearGradient id="artStroke" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#bcb0ff"/><stop offset="1" stop-color="#eea6c6"/>
+                </linearGradient>
+                <linearGradient id="artFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#a99bff" stop-opacity=".30"/><stop offset="1" stop-color="#f096b8" stop-opacity=".10"/>
+                </linearGradient>
+                <linearGradient id="artShield" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#5fe0d2"/><stop offset="1" stop-color="#7fd0ee"/>
+                </linearGradient>
+                <radialGradient id="artGlow" cx=".5" cy=".5" r=".5">
+                    <stop offset="0" stop-color="#a99bff" stop-opacity=".45"/><stop offset="1" stop-color="#a99bff" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <ellipse cx="170" cy="118" rx="160" ry="84" fill="url(#artGlow)"/>
+            <ellipse cx="170" cy="126" rx="150" ry="34" fill="none" stroke="url(#artStroke)" stroke-opacity=".35" stroke-width="1.4"/>
+            <g transform="rotate(-5 170 110)">
+                <rect x="62" y="40" width="216" height="140" rx="18" fill="url(#artFill)" stroke="url(#artStroke)" stroke-width="1.6"/>
+                <path d="M62 70h216" stroke="url(#artStroke)" stroke-opacity=".5" stroke-width="1.2"/>
+                <circle cx="82" cy="55" r="4.2" fill="#f096b8"/><circle cx="97" cy="55" r="4.2" fill="#f1d3a8"/><circle cx="112" cy="55" r="4.2" fill="#5fe0d2"/>
+                <rect x="132" y="49" width="128" height="12" rx="6" fill="#fff" fill-opacity=".1"/>
+                <rect x="82" y="88" width="84" height="8" rx="4" fill="#fff" fill-opacity=".16"/>
+                <rect x="82" y="106" width="120" height="8" rx="4" fill="#fff" fill-opacity=".10"/>
+                <rect x="82" y="124" width="64" height="8" rx="4" fill="#fff" fill-opacity=".10"/>
+                <rect x="82" y="146" width="92" height="20" rx="10" fill="none" stroke="#f096b8" stroke-opacity=".6" stroke-width="1.4"/>
+                <g transform="translate(193 90) scale(2.1)" fill="none" stroke="#eea0bf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4z" fill="rgba(255,126,182,.18)"/><path d="M12 10v4.3"/><path d="M12 17v.1"/></g>
+            </g>
+            <g transform="translate(236 118) scale(3.2)" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 8px 14px rgba(93,184,255,.55))">
+                <path d="M12 3 4.5 6v5.5c0 4.4 3 7.9 7.5 9.5 4.5-1.6 7.5-5.1 7.5-9.5V6z" fill="#0e1736" fill-opacity=".92" stroke="url(#artShield)" stroke-width="1.4"/>
+                <path d="m8.8 12 2.4 2.4 4.2-4.6" fill="none" stroke="url(#artShield)" stroke-width="1.5"/>
+            </g>
+        </svg>
+    </header>
+
+    <div id="notice" class="notice" role="alert" hidden></div>
+
+    <form id="form" class="panel analyze" novalidate>
+        <h2 class="analyze-title"><span class="badge"><svg class="icon"><use href="#i-target"/></svg></span>Analyze a website</h2>
+
+        <div class="field">
+            <label class="field-label" for="url"><svg class="icon"><use href="#i-link"/></svg>Website URL <small>required</small></label>
+            <input class="input input-lg" id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/login" aria-describedby="urlHint">
+            <div class="field-foot" id="urlHint"><span>Include http:// or https://. The page is never visited.</span></div>
+        </div>
+
+        <div class="evidence">
+            <section class="frame" aria-label="Page content">
+                <header class="frame-head">
+                    <span class="frame-icon"><svg class="icon"><use href="#i-file"/></svg></span>
+                    <div class="frame-title"><label for="content">Page content</label><small>HTML or visible text</small></div>
+                    <span class="frame-state" id="contentState" data-state="empty"><svg class="icon"><use href="#i-check"/></svg><span>Empty</span></span>
+                </header>
+                <div class="frame-body">
+                    <textarea class="textarea" id="content" spellcheck="false" placeholder="Paste the page HTML or its visible text"></textarea>
+                </div>
+                <footer class="frame-foot">
+                    <button type="button" class="ghost" id="contentFileBtn"><svg class="icon"><use href="#i-upload"/></svg>Upload HTML or TXT file</button>
+                    <input class="sr-only" id="contentFile" type="file" accept=".html,.htm,.txt,text/html,text/plain" tabindex="-1" aria-label="Upload an HTML or text file">
+                    <span id="charCount" aria-live="polite">0 characters</span>
+                </footer>
+            </section>
+
+            <section class="frame" aria-label="Screenshot">
+                <header class="frame-head">
+                    <span class="frame-icon"><svg class="icon"><use href="#i-image"/></svg></span>
+                    <div class="frame-title"><span class="frame-label">Screenshot</span><small>PNG, JPG or WebP</small></div>
+                    <span class="frame-state" id="shotState" data-state="empty"><svg class="icon"><use href="#i-check"/></svg><span>Empty</span></span>
+                </header>
+                <div class="frame-body">
+                    <div class="drop-wrap">
+                        <label class="drop" id="drop" for="shot">
+                            <span class="drop-inner">
+                                <svg class="icon"><use href="#i-image"/></svg>
+                                <span class="drop-title">Drop a screenshot here</span>
+                                <span class="drop-hint">or use the button below</span>
+                            </span>
+                            <span class="drop-preview"><img id="preview" alt="Screenshot preview"><span id="previewName"></span></span>
+                            <input class="sr-only" id="shot" type="file" accept="image/png,image/jpeg,image/webp">
+                        </label>
+                        <button type="button" class="drop-remove" id="dropRemove" aria-label="Remove screenshot"><svg class="icon"><use href="#i-x"/></svg></button>
+                    </div>
+                </div>
+                <footer class="frame-foot">
+                    <label class="ghost" for="shot"><svg class="icon"><use href="#i-upload"/></svg>Choose an image</label>
+                    <span id="shotInfo">PNG, JPG or WebP, max 8 MB</span>
+                </footer>
+            </section>
+        </div>
+
+        <div class="analyze-foot">
+            <p class="mode-line" id="modeLine" aria-live="polite"></p>
+            <button class="cta" id="analyzeBtn" type="submit"><span class="spinner" aria-hidden="true"></span><svg class="icon"><use href="#i-spark"/></svg><span id="analyzeText">Analyze threat</span></button>
+        </div>
+    </form>
+
+    <div class="results-head">
+        <div class="results-left">
+            <span id="resultsHint">Results appear here after an analysis.</span>
+            <span class="demo-tag" id="demoTag" hidden><svg class="icon" style="width:15px;height:15px"><use href="#i-info"/></svg>Sample data, not a real analysis</span>
+        </div>
+        <button type="button" class="ghost" id="demoBtn">Preview with sample data</button>
+    </div>
+
+    <div id="results" aria-live="polite">
+
+        <section class="panel risk" id="risk" data-tone="idle">
+            <div class="gauge" id="gauge">
+                <svg viewBox="0 0 176 176" role="img" aria-label="Risk gauge">
+                    <defs>
+                        <linearGradient id="gaugeGradient" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" style="stop-color: var(--tone-a)"/>
+                            <stop offset="1" style="stop-color: var(--tone-b)"/>
+                        </linearGradient>
+                    </defs>
+                    <circle class="track" cx="88" cy="88" r="74"/>
+                    <g transform="rotate(-90 88 88)">
+                        <circle class="arc" id="gaugeArc" cx="88" cy="88" r="74"/>
+                    </g>
+                    <g id="gaugeTick" class="tick-wrap" transform="rotate(0 88 88)"><line class="tick" x1="88" y1="3" x2="88" y2="25"/></g>
+                </svg>
+                <div class="gauge-value"><span class="gauge-number" id="gaugeNumber">--</span><span class="gauge-unit" id="gaugeUnit">phishing score</span></div>
+            </div>
+
+            <div class="risk-main">
+                <h2>Overall risk score</h2>
+                <p id="riskBasis">Hierarchical fusion result</p>
+                <span class="pill" id="verdictPill"><svg class="icon"><use href="#i-info"/></svg><span id="verdictText">Waiting for input</span></span>
+                <div class="chips" id="chips"></div>
+            </div>
+
+            <div class="risk-note">
+                <h3 id="noteTitle">No analysis yet</h3>
+                <p id="noteText">   Enter a URL to run both URL classifiers.
+    Add page content or a screenshot to include
+    additional models in the adaptive fusion.</p>
+            </div>
+        </section>
+
+        <div class="branches">
+            <section class="panel branch" data-branch="zenodo" id="branchZenodo">
+                <div class="branch-head">
+                    <span class="branch-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
+                    <div class="branch-title"><h3>Zenodo branch</h3><p>URL and screenshot analysis</p></div>
+                    <span class="branch-pill" id="pillZenodo" data-idle="true">Not analyzed</span>
+                </div>
+                <div class="metric" data-key="p_url_zenodo" data-idle="true">
+                    <span class="metric-label"><svg class="icon"><use href="#i-link"/></svg>URL detection</span>
+                    <span class="bar" role="meter" aria-label="Zenodo URL model, phishing probability" aria-valuemin="0" aria-valuemax="100"><span class="bar-fill"></span></span>
+                    <span class="metric-val">--</span>
+                </div>
+                <div class="metric" data-key="p_image" data-idle="true">
+                    <span class="metric-label"><svg class="icon"><use href="#i-image"/></svg>Screenshot</span>
+                    <span class="bar" role="meter" aria-label="Screenshot model, phishing probability" aria-valuemin="0" aria-valuemax="100"><span class="bar-fill"></span></span>
+                    <span class="metric-val">--</span>
+                </div>
+                <p class="branch-note" id="noteZenodo">Add a screenshot to complete this branch.</p>
+            </section>
+
+            <section class="panel branch" data-branch="phish360" id="branchPhish360">
+                <div class="branch-head">
+                    <span class="branch-icon"><svg class="icon"><use href="#i-target"/></svg></span>
+                    <div class="branch-title"><h3>Phish360 branch</h3><p>URL and page content analysis</p></div>
+                    <span class="branch-pill" id="pillPhish360" data-idle="true">Not analyzed</span>
+                </div>
+                <div class="metric" data-key="p_url_phish360" data-idle="true">
+                    <span class="metric-label"><svg class="icon"><use href="#i-link"/></svg>URL detection</span>
+                    <span class="bar" role="meter" aria-label="Phish360 URL model, phishing probability" aria-valuemin="0" aria-valuemax="100"><span class="bar-fill"></span></span>
+                    <span class="metric-val">--</span>
+                </div>
+                <div class="metric" data-key="p_html" data-idle="true">
+                    <span class="metric-label"><svg class="icon"><use href="#i-file"/></svg>Page content</span>
+                    <span class="bar" role="meter" aria-label="Page content model, phishing probability" aria-valuemin="0" aria-valuemax="100"><span class="bar-fill"></span></span>
+                    <span class="metric-val">--</span>
+                </div>
+                <p class="branch-note" id="notePhish360">Add page content to complete this branch.</p>
+            </section>
+        </div>
+
+        <section class="panel summary">
+            <span class="summary-icon"><svg class="icon"><use href="#i-cpu"/></svg></span>
+            <div>
+                <h2>Fusion summary</h2>
+                <p id="summaryText">The hierarchical fusion first combines the two models of each branch, then combines the two branch scores into one final phishing score.</p>
+                <details class="notes" id="notes" hidden><summary id="notesSummary">Notes from the API</summary><ul id="notesList"></ul></details>
+            </div>
+        </section>
+    </div>
+</section>
+
+<!-- ================= URL analysis ================= -->
+<section id="view-url" class="view" hidden>
+    <h1 class="page-title">URL analysis</h1>
+    <p class="page-sub">Break a URL into its parts and see the ten lexical features that the Phish360 URL model reads. This is computed in your browser and does not call any model.</p>
+
+    <form id="urlForm" class="panel card" novalidate>
+        <div class="row">
+            <input class="input" id="urlInspect" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/login" aria-label="URL to inspect">
+            <button class="ghost" type="submit"><svg class="icon"><use href="#i-spark"/></svg>Inspect URL</button>
+        </div>
+        <p id="urlInspectMsg" class="branch-note" hidden></p>
+    </form>
+
+    <div id="urlOut" hidden>
+        <section class="panel card"><h2>Parts</h2><dl class="kv" id="urlParts"></dl></section>
+        <section class="panel card"><h2>Lexical features</h2><div class="tiles" id="urlTiles"></div></section>
+    </div>
+</section>
+
+<!-- ================= History ================= -->
+<section id="view-history" class="view" hidden>
+    <h1 class="page-title">Scan history</h1>
+    <p class="page-sub">The analyses you ran in this browser. Select one to open its full result.</p>
+
+    <!-- ================= Scan overview (KPIs) ================= -->
+    <section class="kpis" aria-labelledby="kpiTitle">
+        <div class="kpi-head">
+            <h2 id="kpiTitle">Scan overview</h2>
+            <p>Sample previews are never counted.</p>
+        </div>
+
+        <div class="kpi-grid">
+            <article class="kpi kpi-total" data-kind="total">
+                <div class="kpi-top"><span class="kpi-icon"><svg class="icon"><use href="#i-globe"/></svg></span>Websites checked</div>
+                <div class="kpi-value" id="kpiTotal">0</div>
+                <p class="kpi-sub" id="kpiTotalSub">No scans yet. Run an analysis to start counting.</p>
+                <div class="trail" id="trail" role="img" aria-label="No scans yet"></div>
+                <ul class="trail-key" aria-hidden="true">
+                    <li><i class="k-bad"></i>Phishing</li>
+                    <li title="Not flagged, but within five points of the threshold"><i class="k-near"></i>Close call</li>
+                    <li><i></i>Legitimate</li>
+                </ul>
+            </article>
+
+            <article class="kpi" data-kind="bad">
+                <div class="kpi-top"><span class="kpi-icon"><svg class="icon"><use href="#i-alert"/></svg></span>Phishing detected</div>
+                <div class="kpi-valrow"><div class="kpi-value" id="kpiBad">0</div><span class="kpi-pct" id="kpiBadPct" title="Share of all scans">--</span></div>
+                <div class="kpi-bar" aria-hidden="true"><i id="kpiBadBar"></i></div>
+                <p class="kpi-sub">Flagged at or above the threshold</p>
+            </article>
+
+            <article class="kpi" data-kind="ok">
+                <div class="kpi-top"><span class="kpi-icon"><svg class="icon"><use href="#i-shield-check"/></svg></span>Legitimate</div>
+                <div class="kpi-valrow"><div class="kpi-value" id="kpiOk">0</div><span class="kpi-pct" id="kpiOkPct" title="Share of all scans">--</span></div>
+                <div class="kpi-bar" aria-hidden="true"><i id="kpiOkBar"></i></div>
+                <p class="kpi-sub" id="kpiOkSub">Not flagged</p>
+            </article>
+
+            <article class="kpi kpi-ring" data-kind="share">
+                <div class="ring" id="ring" role="img" aria-label="No scans yet">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="ring-track" cx="60" cy="60" r="46"/>
+                        <circle class="ring-bad" id="ringBad" cx="60" cy="60" r="46" stroke-dasharray="0 289.03"/>
+                        <circle class="ring-ok" id="ringOk" cx="60" cy="60" r="46" stroke-dasharray="0 289.03"/>
+                    </svg>
+                    <div class="ring-center"><b id="ringPct">--</b><span>phishing</span></div>
+                </div>
+                <div class="ring-text">
+                    <h3>Phishing share</h3>
+                    <p id="ringSub">Share of scans flagged as phishing.</p>
+                    <ul class="trail-key" aria-hidden="true">
+                        <li><i class="k-bad"></i>Phishing</li>
+                        <li><i></i>Legitimate</li>
+                    </ul>
+                </div>
+            </article>
+        </div>
+    </section>
+    <div class="row" style="margin-bottom:16px"><button type="button" class="ghost danger" id="clearHistory"><svg class="icon"><use href="#i-trash"/></svg>Clear history</button></div>
+    <div class="list" id="historyList"></div>
+</section>
+
+<!-- ================= Insights ================= -->
+<section id="view-insights" class="view" hidden>
+    <h1 class="page-title">Model insights</h1>
+    <p class="page-sub">Which models the API has loaded, and how the fusion combines them.</p>
+
+    <section class="panel card">
+        <div class="row" style="justify-content:space-between;margin-bottom:14px"><h2 style="margin:0">Loaded models</h2>
+            <button type="button" class="ghost" id="refreshHealth"><svg class="icon"><use href="#i-refresh"/></svg>Refresh</button></div>
+        <div class="model-grid" id="modelGrid"></div>
+    </section>
+
+    <section class="panel card">
+        <h2>Hierarchical late fusion</h2>
+        <div id="fusionInfo"></div>
+    </section>
+</section>
+
+<!-- ================= Settings ================= -->
+<section id="view-settings" class="view" hidden>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-sub">Connection and local data.</p>
+
+    <section class="panel card">
+        <h2>API address</h2>
+        <form class="settings-form" id="settingsForm" novalidate>
+            <div>
+                <label for="apiBase">Address of the FastAPI server</label>
+                <input class="input" id="apiBase" type="text" autocomplete="off" spellcheck="false" placeholder="Same address as this page" style="margin-top:8px">
+                <small>Leave empty when this page is served by the API (http://127.0.0.1:8000). When you open the file directly, http://127.0.0.1:8000 is used.</small>
+            </div>
+            <div class="row">
+                <button class="ghost" type="submit"><svg class="icon"><use href="#i-check"/></svg>Save and test</button>
+                <span id="settingsMsg" class="branch-note" style="margin:0"></span>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel card">
+        <h2>Local data</h2>
+        <p class="page-sub" style="margin-bottom:14px">History and the last fusion weights are stored in this browser only.</p>
+        <button type="button" class="ghost danger" id="clearAll"><svg class="icon"><use href="#i-trash"/></svg>Clear history and saved weights</button>
+    </section>
+</section>
+
+</main>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_FIELD_BYTES = 1000000;
+const MAX_TEXT_CHARS = 400000;
+const MAX_HTML_CHARS = 800000;
+const HISTORY_LIMIT = 500;
+const GAUGE_LENGTH = 2 * Math.PI * 74;
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const KEY_API = "phishguard.apiBase";
+const KEY_HISTORY = "phishguard.history.v1";
+const KEY_WEIGHTS = "phishguard.weights.v1";
+
+const store = {
+    get(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; } },
+    set(key, value) { try { localStorage.setItem(key, value); return true; } catch (e) { return false; } },
+    remove(key) { try { localStorage.removeItem(key); } catch (e) { /* ignore */ } }
+};
+
+let apiBase = store.get(KEY_API, null);
+if (apiBase === null) { apiBase = location.protocol === "file:" ? "http://127.0.0.1:8000" : ""; }
+const apiUrl = (path) => apiBase.replace(/\/+$/, "") + path;
+
+const state = { file: null, previewUrl: null, result: null, health: null, busy: false, shownScore: 0 };
+
+/* ---------- small helpers ---------- */
+
+function node(tag, className, text) {
+    const n = document.createElement(tag);
+    if (className) { n.className = className; }
+    if (text !== undefined) { n.textContent = text; }
+    return n;
+}
+
+function icon(name, size) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icon");
+    if (size) { svg.style.width = size + "px"; svg.style.height = size + "px"; }
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#" + name);
+    svg.appendChild(use);
+    return svg;
+}
+
+const pct = (v) => (100 * v).toFixed(1) + "%";
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const cssPercent = (v) => (100 * clamp01(v)).toFixed(1) + "%";
+
+function formatTime(ts) {
+    return new Date(ts).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+function showNotice(message, kind) {
+    const box = $("notice");
+    box.dataset.kind = kind || "warn";
+    box.textContent = message;
+    box.hidden = false;
+}
+
+function hideNotice() { $("notice").hidden = true; }
+
+function animateNumber(target, to, from, format) {
+    if (REDUCED) { target.textContent = format(to); return; }
+    const start = performance.now(), duration = 1000;
+    const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        target.textContent = format(from + (to - from) * eased);
+        if (t < 1) { requestAnimationFrame(step); }
+    };
+    requestAnimationFrame(step);
+}
+
+/* ---------- navigation ---------- */
+
+function showView(name) {
+    document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== "view-" + name; });
+    document.querySelectorAll(".nav-item").forEach((b) => {
+        if (b.dataset.view === name) { b.setAttribute("aria-current", "page"); } else { b.removeAttribute("aria-current"); }
+    });
+    if (name === "history") { kpiShown = { total: 0, bad: 0, ok: 0 }; trailAnimated = false; renderKpis(); renderHistory(); }
+    if (name === "insights") { renderInsights(); refreshHealth(); }
+    if (name === "settings") { $("apiBase").value = apiBase; $("settingsMsg").textContent = ""; }
+    if (name === "url" && !$("urlInspect").value) { $("urlInspect").value = $("url").value; }
+    window.scrollTo({ top: 0 });
+}
+
+document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+$("apiPill").addEventListener("click", () => showView("insights"));
+
+/* ---------- inputs ---------- */
+
+function looksLikeHtml(text) {
+    return /<\s*(!doctype|html|head|body|div|p|a|span|script|form|table|h[1-6])\b/i.test(text);
+}
+
+
+function updateMode() {
+
+    const hasText =
+        $("content").value.trim() !== "";
+
+    const hasImage =
+        !!state.file;
+
+    let line;
+
+    if (hasText && hasImage) {
+
+        line =
+            "Full multimodal fusion: all four models will run.";
+
+    } else if (hasText) {
+
+        line =
+            "Adaptive fusion: both URL models and the page content model will run (3 models).";
+
+    } else if (hasImage) {
+
+        line =
+            "Adaptive fusion: both URL models and the screenshot model will run (3 models).";
+
+    } else {
+
+        line =
+            "URL-only fusion: both URL classifiers will run (2 models).";
+    }
+
+    $("modeLine").textContent = line;
+
+    $("charCount").textContent =
+        $("content").value.length.toLocaleString()
+        + " characters";
+
+    setFrameState(
+        "contentState",
+        hasText
+    );
+
+    setFrameState(
+        "shotState",
+        hasImage
+    );
+
+    $("shotInfo").textContent = hasImage
+
+        ? state.file.name
+          + ", "
+          + formatBytes(state.file.size)
+
+        : "PNG, JPG or WebP, max 8 MB";
+}
+
+
+function setFrameState(id, ready) {
+    const chip = $(id);
+    chip.dataset.state = ready ? "ready" : "empty";
+    chip.lastElementChild.textContent = ready ? "Ready" : "Empty";
+}
+
+function formatBytes(n) {
+    return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+}
+
+$("content").addEventListener("input", updateMode);
+
+function setFile(file) {
+    if (state.previewUrl) { URL.revokeObjectURL(state.previewUrl); state.previewUrl = null; }
+    state.file = file || null;
+    const drop = $("drop");
+    if (file) {
+        state.previewUrl = URL.createObjectURL(file);
+        $("preview").src = state.previewUrl;
+        $("previewName").textContent = file.name;
+        drop.classList.add("has-file");
+        drop.parentElement.classList.add("has-file");
+    } else {
+        $("preview").removeAttribute("src");
+        $("previewName").textContent = "";
+        $("shot").value = "";
+        drop.classList.remove("has-file");
+        drop.parentElement.classList.remove("has-file");
+    }
+    updateMode();
+}
+
+$("shot").addEventListener("change", () => {
+    const file = $("shot").files[0];
+    if (!file) { return; }
+    if (file.size > MAX_IMAGE_BYTES) { setFile(null); showNotice("The screenshot is larger than 8 MB.", "error"); return; }
+    hideNotice();
+    setFile(file);
+});
+$("dropRemove").addEventListener("click", () => setFile(null));
+
+["dragenter", "dragover"].forEach((type) => $("drop").addEventListener(type, (e) => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach((type) => $("drop").addEventListener(type, (e) => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", (e) => {
+    const file = e.dataTransfer && e.dataTransfer.files[0];
+    if (!file) { return; }
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { showNotice("The screenshot must be a PNG, JPG or WebP image.", "error"); return; }
+    hideNotice();
+    setFile(file);
+});
+
+$("contentFileBtn").addEventListener("click", () => $("contentFile").click());
+
+$("contentFile").addEventListener("change", () => {
+    const file = $("contentFile").files[0];
+    $("contentFile").value = "";
+    if (!file) { return; }
+    if (file.size > MAX_FIELD_BYTES) {
+        showNotice("That file is larger than 1 MB, the limit for one field. Paste the visible text of the page instead.", "error");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { hideNotice(); $("content").value = String(reader.result); updateMode(); };
+    reader.onerror = () => showNotice("The file could not be read.", "error");
+    reader.readAsText(file);
+});
+
+/* ---------- analysis ---------- */
+
+function setBusy(busy) {
+    state.busy = busy;
+    const button = $("analyzeBtn");
+    button.disabled = busy;
+    button.setAttribute("aria-busy", busy ? "true" : "false");
+    $("analyzeText").textContent = busy ? "Analyzing" : "Analyze threat";
+    $("results").setAttribute("aria-busy", busy ? "true" : "false");
+}
+
+async function analyze(event) {
+    event.preventDefault();
+    if (state.busy) { return; }
+    hideNotice();
+
+    const url = $("url").value.trim();
+    const content = $("content").value.trim();
+    const file = state.file;
+
+    if (!url) { showNotice("Enter the website URL to analyze.", "error"); $("url").focus(); return; }
+    if (!/^https?:\/\/[^\/\s]/i.test(url)) { showNotice("The URL must start with http:// or https:// and contain a host name.", "error"); $("url").focus(); return; }
+
+    const endpoint = "final";
+
+    const isHtml = looksLikeHtml(content);
+
+    if (content) {
+        const limit = isHtml ? MAX_HTML_CHARS : MAX_TEXT_CHARS;
+        if (content.length > limit || new Blob([content]).size > MAX_FIELD_BYTES) {
+            showNotice("The page content is too large for one field (about 1 MB). Paste only the visible text of the page.", "error");
+            return;
+        }
+    }
+
+    if (file && file.size > MAX_IMAGE_BYTES) { showNotice("The screenshot is larger than 8 MB.", "error"); return; }
+
+    const form = new FormData();
+    form.append("url", url);
+    if (content) { form.append(isHtml ? "html" : "web_text", content); }
+    if (file) { form.append("screenshot", file); }
+
+    setBusy(true);
+
+    try {
+        const response = await fetch(apiUrl("/predict/" + endpoint), { method: "POST", body: form });
+
+        let payload = null;
+        try { payload = await response.json(); } catch (e) { /* not JSON */ }
+
+        if (!response.ok) {
+            let detail = payload && payload.detail;
+            if (Array.isArray(detail)) { detail = detail.map((d) => d.msg).join("; "); }
+            throw new Error(detail || ("The API answered with HTTP " + response.status + "."));
+        }
+
+        if (!payload || typeof payload.score !== "number") { throw new Error("The API answer has an unexpected format."); }
+
+        showResult(payload, { url: url, save: true });
+        refreshHealth();
+    } catch (error) {
+        if (error instanceof TypeError) {
+            showNotice(location.protocol === "file:"
+                ? "Could not reach the API. Start the server, then open http://127.0.0.1:8000 in your browser instead of this file."
+                : "Could not reach the API at " + (apiBase || location.origin) + ". Check that the server is running.", "error");
+        } else {
+            showNotice(error.message, "error");
+        }
+    } finally {
+        setBusy(false);
+    }
+}
+
+$("form").addEventListener("submit", analyze);
+
+/* ---------- rendering the result ---------- */
+
+const METRICS = ["p_url_zenodo", "p_image", "p_url_phish360", "p_html"];
+
+function setMetric(key, value) {
+    const row = document.querySelector('.metric[data-key="' + key + '"]');
+    const bar = row.querySelector(".bar");
+    const fill = row.querySelector(".bar-fill");
+    const label = row.querySelector(".metric-val");
+    const has = typeof value === "number";
+
+    row.dataset.idle = has ? "false" : "true";
+    label.textContent = has ? pct(value) : "--";
+    fill.style.width = has ? cssPercent(value) : "0%";
+    if (has) {
+        bar.setAttribute("aria-valuenow", (100 * value).toFixed(1));
+        bar.setAttribute("aria-valuetext", (100 * value).toFixed(1) + " percent");
+    } else {
+        bar.removeAttribute("aria-valuenow");
+        bar.removeAttribute("aria-valuetext");
+    }
+}
+
+
+function setBranch(name, score, complete = true) {
+
+    const has =
+        typeof score === "number";
+
+    const pill =
+        $("pill" + name);
+
+    const note =
+        $("note" + name);
+
+    pill.dataset.idle =
+        has ? "false" : "true";
+
+    if (!has) {
+
+        pill.textContent =
+            "Not analyzed";
+
+        note.hidden = false;
+
+        note.textContent =
+            "No model score available for this branch.";
+
+        return;
+    }
+
+    if (complete) {
+
+        pill.textContent =
+            "Branch score: " + pct(score);
+
+        note.hidden = true;
+
+    } else {
+
+        pill.textContent =
+            "URL-only: " + pct(score);
+
+        note.hidden = false;
+
+        note.textContent =
+            name === "Zenodo"
+
+            ? "Screenshot not provided. The branch uses its URL score."
+
+            : "Page content not provided. The branch uses its URL score.";
+    }
+}
+
+
+function sentence(container, parts) {
+    container.replaceChildren();
+    parts.forEach((part) => {
+        if (typeof part === "string") { container.appendChild(document.createTextNode(part)); }
+        else { container.appendChild(node("strong", "", part.b)); }
+    });
+}
+
+function setGauge(score, threshold, previous) {
+    const gauge = $("gauge");
+    const arc = $("gaugeArc");
+    const has = typeof score === "number";
+
+    gauge.classList.toggle("has-score", has);
+    arc.style.strokeDashoffset = String(has ? GAUGE_LENGTH * (1 - clamp01(score)) : GAUGE_LENGTH);
+
+    if (has) {
+        $("gaugeTick").setAttribute("transform", "rotate(" + (clamp01(threshold) * 360).toFixed(2) + " 88 88)");
+        animateNumber($("gaugeNumber"), 100 * score, 100 * previous, (v) => v.toFixed(1) + "%");
+    } else {
+        $("gaugeNumber").textContent = "--";
+    }
+}
+
+function renderChips(data) {
+    const chips = $("chips");
+    chips.replaceChildren();
+
+    const validated = data.fusion_status === "validation_fitted";
+    const status = node("span", "chip");
+    status.dataset.kind = validated ? "ok" : "warn";
+    status.appendChild(icon(validated ? "i-check" : "i-info"));
+    status.appendChild(document.createTextNode(validated ? "Fusion weights validated" : "Demonstration weights, not validated"));
+    chips.appendChild(status);
+
+    const threshold = node("span", "chip", "Threshold " + pct(data.threshold));
+    chips.appendChild(threshold);
+
+    if (data.endpoint === "final" && data.weights) {
+        const w = data.weights;
+        chips.appendChild(node("span", "chip", "a " + w.a.toFixed(2) + "   b " + w.b.toFixed(2) + "   α " + w.alpha.toFixed(2)));
+    }
+}
+
+
+function renderSummary(data) {
+
+    const target =
+        $("summaryText");
+
+    const scores =
+        data.scores || {};
+
+    const branches =
+        data.branch_scores || {};
+
+    const used = data.models_used
+
+        ?? METRICS.filter(
+            key => typeof scores[key] === "number"
+        ).length;
+
+    const mode =
+        data.analysis_mode;
+
+    const modes = {
+
+        url_only:
+            "URL-only adaptive fusion",
+
+        url_text:
+            "URL and page content adaptive fusion",
+
+        url_image:
+            "URL and screenshot adaptive fusion",
+
+        full_multimodal:
+            "Full hierarchical fusion"
+    };
+
+    const description =
+        modes[mode] || data.decision_basis
+        || "Classification";
+
+    const parts = [
+
+        description + " used ",
+
+        { b: String(used) + " models" },
+
+        ". "
+    ];
+
+    if (typeof branches.zenodo === "number") {
+
+        parts.push(
+            "Zenodo score: ",
+            { b: pct(branches.zenodo) },
+            ". "
+        );
+    }
+
+    if (typeof branches.phish360 === "number") {
+
+        parts.push(
+            "Phish360 score: ",
+            { b: pct(branches.phish360) },
+            ". "
+        );
+    }
+
+    parts.push(
+
+        "The resulting phishing score is ",
+
+        { b: pct(data.score) },
+
+        ", with a decision threshold of ",
+
+        { b: pct(data.threshold) },
+
+        ". "
+    );
+
+    parts.push(
+        data.label === "phishing"
+
+        ? "The website is flagged as potential phishing."
+
+        : "The website is classified as legitimate by the available models."
+    );
+
+    if (used < 4) {
+
+        parts.push(
+            " Missing modalities were excluded "
+            + "from the calculation."
+        );
+    }
+
+    sentence(target, parts);
+
+    const warnings =
+        (data.warnings || []).filter(Boolean);
+
+    $("notes").hidden =
+        warnings.length === 0;
+
+    $("notesSummary").textContent =
+        "Notes from the API ("
+        + warnings.length + ")";
+
+    const effective =
+        data.effective_weights || {};
+
+    const weightDetails =
+        Object.entries(effective).map(
+            ([key, value]) =>
+                key + ": " + pct(value)
+        );
+
+    const details =
+        warnings.slice();
+
+    if (weightDetails.length) {
+
+        details.push(
+            "Effective model weights: "
+            + weightDetails.join(", ")
+        );
+    }
+
+    $("notes").hidden =
+        details.length === 0;
+
+    $("notesSummary").textContent =
+        "Notes from the API ("
+        + details.length + ")";
+
+    $("notesList").replaceChildren(
+
+        ...details.map(
+            text => node("li", "", text)
+        )
+    );
+}
+
+
+
+function showResult(data, options) {
+
+    options = options || {};
+
+    const previous =
+        state.shownScore || 0;
+
+    state.result = data;
+
+    state.shownScore = data.score;
+
+    const scores =
+        data.scores || {};
+
+    const branches =
+        data.branch_scores || {};
+
+    const used = data.models_used
+
+        ?? METRICS.filter(
+            key => typeof scores[key] === "number"
+        ).length;
+
+    const phishing =
+        data.label === "phishing";
+
+    const near =
+        Math.abs(
+            data.score - data.threshold
+        ) <= 0.05;
+
+    const tone = phishing
+
+        ? "bad"
+
+        : near
+            ? "near"
+            : "ok";
+
+    const fullFusion =
+        used === 4;
+
+    const validated =
+        data.fusion_status === "validation_fitted"
+        && !options.demo;
+
+    const modeLabels = {
+
+        url_only:
+            "URL-only adaptive fusion",
+
+        url_text:
+            "URL + content adaptive fusion",
+
+        url_image:
+            "URL + screenshot adaptive fusion",
+
+        full_multimodal:
+            "Full hierarchical fusion"
+    };
+
+    $("risk").dataset.tone =
+        tone;
+
+    $("riskBasis").textContent =
+
+        modeLabels[data.analysis_mode]
+
+        || data.decision_basis
+
+        || "Classification result";
+
+    $("riskBasis").textContent +=
+
+        " • " + used + " of 4 models";
+
+    const pill =
+        $("verdictPill");
+
+    pill.firstChild.replaceWith(
+
+        icon(
+            phishing
+                ? "i-alert"
+                : "i-shield-check"
+        )
+    );
+
+    $("verdictText").textContent =
+
+        (validated ? "" : "Indicative: ")
+
+        + (
+
+            phishing
+
+            ? "Potential phishing"
+
+            : "Classified legitimate"
+
+        );
+
+    $("noteTitle").textContent =
+
+        phishing
+
+        ? "Potential phishing detected"
+
+        : near
+
+            ? "Score close to the threshold"
+
+            : "Below the decision threshold";
+
+    let note =
+
+        "The phishing score is "
+
+        + pct(data.score)
+
+        + ", compared with the decision threshold of "
+
+        + pct(data.threshold)
+
+        + ".";
+
+    if (!fullFusion) {
+
+        note +=
+
+            " Adaptive fusion used "
+
+            + used
+
+            + " available models. Missing modalities "
+            + "were not assigned zero scores.";
+    }
+
+    if (near) {
+
+        note +=
+
+            " This result is close to the threshold.";
+    }
+
+    if (!validated) {
+
+        note +=
+
+            " This is an experimental classification, "
+            + "not a guarantee of website safety.";
+    }
+
+    $("noteText").textContent =
+        note;
+
+    // Gauge
+
+    setGauge(
+        data.score,
+        data.threshold,
+        previous
+    );
+
+    renderChips(data);
+
+    // Individual model scores
+
+    METRICS.forEach(key => {
+
+        setMetric(
+
+            key,
+
+            typeof scores[key] === "number"
+
+                ? scores[key]
+
+                : null
+        );
+    });
+
+    // Zenodo branch
+
+    setBranch(
+
+        "Zenodo",
+
+        typeof branches.zenodo === "number"
+
+            ? branches.zenodo
+
+            : null,
+
+        typeof scores.p_image === "number"
+
+        && typeof scores.p_url_zenodo === "number"
+    );
+
+    // Phish360 branch
+
+    setBranch(
+
+        "Phish360",
+
+        typeof branches.phish360 === "number"
+
+            ? branches.phish360
+
+            : null,
+
+        typeof scores.p_html === "number"
+
+        && typeof scores.p_url_phish360 === "number"
+    );
+
+    // Fusion details
+
+    renderSummary(data);
+
+    $("demoTag").hidden =
+        !options.demo;
+
+    $("resultsHint").textContent =
+
+        options.demo
+
+            ? "Sample analysis"
+
+            : (options.url || "");
+
+    if (options.save && data.weights) {
+
+        store.set(
+
+            KEY_WEIGHTS,
+
+            JSON.stringify({
+
+                weights: data.weights,
+
+                effective_weights:
+                    data.effective_weights,
+
+                threshold: data.threshold,
+
+                status: data.fusion_status
+            })
+        );
+    }
+
+    if (options.save) {
+
+        addHistory(
+            options.url,
+            data
+        );
+    }
+
+    $("risk").scrollIntoView({
+
+        behavior:
+            REDUCED ? "auto" : "smooth",
+
+        block: "nearest"
+    });
+}
+
+/* ---------- sample data ---------- */
+
+const DEMO = {
+    endpoint: "final", decision_basis: "hierarchical late fusion", prediction: 1, label: "phishing",
+    score: 0.875, threshold: 0.5,
+    scores: { p_url_zenodo: 0.852, p_image: 0.886, p_url_phish360: 0.868, p_html: 0.894 },
+    branch_scores: { zenodo: 0.869, phish360: 0.881 }, final_score: 0.875,
+    weights: { a: 0.5, b: 0.5, alpha: 0.5 }, fusion_status: "validation_fitted",
+    warnings: ["These numbers are sample data for previewing the layout. They do not come from your models."]
+};
+
+$("demoBtn").addEventListener("click", () => { hideNotice(); showResult(DEMO, { demo: true }); });
+
+/* ---------- scan overview (KPIs) ---------- */
+
+const RING_C = 2 * Math.PI * 46;
+const CLOSE_CALL = 0.05;
+let kpiShown = { total: 0, bad: 0, ok: 0 };
+let trailAnimated = false;
+
+function scanKind(d) {
+    if (d.label === "phishing") { return "bad"; }
+    return Math.abs(d.score - d.threshold) <= CLOSE_CALL ? "near" : "ok";
+}
+
+function hostOf(url) {
+    try { return new URL(url).hostname || url; } catch (e) { return url; }
+}
+
+function shareText(part, total) {
+    if (total === 0) { return "--"; }
+    const v = 100 * part / total;
+    if (part > 0 && v < 1) { return "<1%"; }
+    const r = Math.round(v);
+    return (part < total && r === 100 ? 99 : r) + "%";
+}
+
+function setRing(bad, ok) {
+    const total = bad + ok;
+    const badArc = $("ringBad"), okArc = $("ringOk");
+    if (total === 0) {
+        badArc.style.strokeDasharray = "0 " + RING_C;
+        okArc.style.strokeDasharray = "0 " + RING_C;
+        return;
+    }
+    const gap = bad > 0 && ok > 0 ? 4 : 0;
+    const badLen = Math.max(0, RING_C * bad / total - gap);
+    const okLen = Math.max(0, RING_C * ok / total - gap);
+    badArc.style.strokeDasharray = badLen + " " + RING_C;
+    badArc.style.strokeDashoffset = "0";
+    okArc.style.strokeDasharray = okLen + " " + RING_C;
+    okArc.style.strokeDashoffset = String(-(RING_C * bad / total));
+}
+
+function renderTrail(recent) {
+    const slots = 24;
+    const box = $("trail");
+    box.replaceChildren();
+    box.classList.toggle("animate", !trailAnimated && recent.length > 0);
+    if (recent.length > 0) { trailAnimated = true; }
+
+    for (let i = 0; i < slots - recent.length; i++) { box.appendChild(node("span", "cap off")); }
+    recent.forEach((item, i) => {
+        const d = item.data;
+        const cap = node("span", "cap");
+        cap.dataset.kind = scanKind(d);
+        cap.style.height = Math.max(14, Math.round(100 * clamp01(d.score))) + "%";
+        cap.style.setProperty("--i", String(i));
+        cap.dataset.tip = hostOf(item.url) + ", " + pct(d.score);
+        box.appendChild(cap);
+    });
+
+    const counts = { bad: 0, near: 0, ok: 0 };
+    recent.forEach((item) => { counts[scanKind(item.data)]++; });
+    box.setAttribute("aria-label", recent.length === 0 ? "No scans yet"
+        : "Last " + recent.length + " scans: " + counts.bad + " phishing, " + counts.near + " close calls, " + counts.ok + " legitimate");
+}
+
+
+function renderKpis() {
+    const list = loadHistory();
+    const total = list.length;
+
+    let bad = 0, near = 0, full = 0;
+
+    list.forEach((item) => {
+        const kind = scanKind(item.data);
+
+        if (kind === "bad") {
+            bad++;
+        } else if (kind === "near") {
+            near++;
+        }
+
+        // Count only complete four-model analyses
+        const data = item.data;
+
+        if (
+            data.analysis_mode === "full_multimodal" ||
+            (!data.analysis_mode && data.endpoint === "final")
+        ) {
+            full++;
+        }
+    });
+
+    const ok = total - bad;
+
+    animateNumber($("kpiTotal"), total, kpiShown.total, (v) => String(Math.round(v)));
+    animateNumber($("kpiBad"), bad, kpiShown.bad, (v) => String(Math.round(v)));
+    animateNumber($("kpiOk"), ok, kpiShown.ok, (v) => String(Math.round(v)));
+
+    kpiShown = { total: total, bad: bad, ok: ok };
+
+    $("kpiTotalSub").textContent = total === 0
+        ? "No scans yet. Run an analysis to start counting."
+        : full + " full fusion, " + (total - full) + " partial analyses";
+
+    $("kpiOkSub").textContent = near > 0
+        ? "Not flagged, including " + near + " close " + (near === 1 ? "call" : "calls")
+        : "Not flagged";
+
+    $("kpiBadPct").textContent = shareText(bad, total);
+    $("kpiOkPct").textContent = shareText(ok, total);
+
+    $("kpiBadBar").style.width = total === 0
+        ? "0%"
+        : (100 * bad / total) + "%";
+
+    $("kpiOkBar").style.width = total === 0
+        ? "0%"
+        : (100 * ok / total) + "%";
+
+    setRing(bad, ok);
+
+    $("ringPct").textContent = shareText(bad, total);
+
+    $("ringSub").textContent = total === 0
+        ? "Share of scans flagged as phishing."
+        : bad + " of " + total + " " + (total === 1 ? "scan" : "scans") + " flagged as phishing.";
+
+    $("ring").setAttribute("aria-label", total === 0
+        ? "No scans yet"
+        : bad + " of " + total + " scans flagged as phishing, " + shareText(bad, total) + ", and " + ok + " not flagged");
+
+    renderTrail(list.slice(0, 24).reverse());
+}
+
+/* ---------- history ---------- */
+
+function loadHistory() {
+    try {
+        const list = JSON.parse(store.get(KEY_HISTORY, "[]"));
+        return Array.isArray(list) ? list.filter((i) => i && typeof i.url === "string" && i.data && typeof i.data.score === "number" && typeof i.data.threshold === "number") : [];
+    } catch (e) { return []; }
+}
+
+function addHistory(url, data) {
+    const list = loadHistory();
+    list.unshift({ id: Date.now(), time: Date.now(), url: url, data: data });
+    store.set(KEY_HISTORY, JSON.stringify(list.slice(0, HISTORY_LIMIT)));
+    renderKpis();
+}
+
+const MODE_NAMES = { final: "Final fusion", zenodo: "Zenodo branch", phish360: "Phish360 branch" };
+
+function renderHistory() {
+    const list = loadHistory();
+    const box = $("historyList");
+    box.replaceChildren();
+
+    if (list.length === 0) {
+        const empty = node("div", "panel empty");
+        empty.appendChild(node("p", "", "No scans yet. Analyze a website and it will appear here."));
+        const go = node("button", "ghost", "Go to the dashboard");
+        go.type = "button";
+        go.addEventListener("click", () => showView("dashboard"));
+        empty.appendChild(go);
+        box.appendChild(empty);
+        return;
+    }
+
+    list.forEach((item) => {
+        const d = item.data;
+        const phishing = d.label === "phishing";
+        const near = Math.abs(d.score - d.threshold) <= 0.05;
+        const row = node("button", "entry");
+        row.type = "button";
+        row.dataset.tone = phishing ? "bad" : (near ? "near" : "ok");
+
+        const dot = node("span", "entry-dot");
+        dot.appendChild(icon(phishing ? "i-alert" : "i-shield-check"));
+
+        const body = node("span");
+        body.style.minWidth = "0";
+        body.appendChild(node("div", "entry-url", item.url));
+        const meta = node("div", "entry-meta");
+        const analysisNames = {
+    url_only: "URL-only fusion",
+    url_text: "URL + content fusion",
+    url_image: "URL + screenshot fusion",
+    full_multimodal: "Full fusion"
+};
+
+meta.appendChild(
+    node(
+        "span",
+        "",
+        analysisNames[d.analysis_mode]
+        || MODE_NAMES[d.endpoint]
+        || d.endpoint
+    )
+);
+        meta.appendChild(node("span", "", formatTime(item.time)));
+        body.appendChild(meta);
+
+        const score = node("span", "entry-score", pct(d.score));
+        score.appendChild(node("small", "", phishing ? "Potential phishing" : "Classified legitimate"));
+
+        row.append(dot, body, score);
+        row.addEventListener("click", () => {
+            showView("dashboard");
+            $("url").value = item.url;
+            state.shownScore = 0;
+            showResult(d, { url: item.url });
+        });
+        box.appendChild(row);
+    });
+}
+
+$("clearHistory").addEventListener("click", () => { store.remove(KEY_HISTORY); renderHistory(); renderKpis(); });
+$("clearAll").addEventListener("click", () => { store.remove(KEY_HISTORY); store.remove(KEY_WEIGHTS); $("settingsMsg").textContent = "Cleared."; renderInsights(); renderKpis(); });
+
+/* ---------- API health and insights ---------- */
+
+const MODEL_INFO = [
+    { key: "zenodo_url", name: "Zenodo URL model", role: "Scores the URL using the GBT lexical classifier", branch: "zenodo", icon: "i-link" },
+    { key: "zenodo_image", name: "Screenshot model", role: "A MobileNetV3-Small network that reads the page screenshot.", branch: "zenodo", icon: "i-image" },
+    { key: "phish360_url", name: "Phish360 URL model", role: "Scores ten lexical features of the URL.", branch: "phish360", icon: "i-link" },
+    { key: "phish360_html", name: "Page content model", role: "Scores the text of the page.", branch: "phish360", icon: "i-file" }
+];
+
+async function refreshHealth() {
+    const pill = $("apiPill");
+    try {
+        const response = await fetch(apiUrl("/health"), { cache: "no-store" });
+        if (!response.ok) { throw new Error("HTTP " + response.status); }
+        const data = await response.json();
+        state.health = data;
+        const total = Object.keys(data.models || {}).length;
+        const up = Object.values(data.models || {}).filter(Boolean).length;
+        const ready = data.status === "ready";
+        pill.dataset.state = ready ? "ready" : "degraded";
+        $("apiPillText").textContent = ready ? "API online, " + up + " of " + total + " models" : "API online, " + up + " of " + total + " models loaded";
+    } catch (e) {
+        state.health = null;
+        pill.dataset.state = "offline";
+        $("apiPillText").textContent = "API unreachable";
+    }
+    if (!$("view-insights").hidden) { renderInsights(); }
+}
+
+$("refreshHealth").addEventListener("click", refreshHealth);
+
+function renderInsights() {
+    const grid = $("modelGrid");
+    grid.replaceChildren();
+    const health = state.health;
+
+    if (!health) {
+        const empty = node("p", "branch-note", "The API is not reachable, so the loaded models are unknown. Start the server and refresh.");
+        grid.appendChild(empty);
+    } else {
+        MODEL_INFO.forEach((info) => {
+            const up = !!(health.models && health.models[info.key]);
+            const card = node("div", "model");
+            card.dataset.branch = info.branch;
+            card.style.setProperty("--b", info.branch === "zenodo" ? "var(--zen)" : "var(--p3)");
+            card.style.setProperty("--b-soft", info.branch === "zenodo" ? "var(--zen-soft)" : "var(--p3-soft)");
+            card.style.setProperty("--b-wash", info.branch === "zenodo" ? "var(--zen-wash)" : "var(--p3-wash)");
+            const ic = node("span", "branch-icon");
+            ic.appendChild(icon(info.icon));
+            const body = node("div");
+            body.appendChild(node("h3", "", info.name));
+            body.appendChild(node("p", "", info.role));
+            const chip = node("span", "chip", up ? "Loaded" : "Unavailable");
+            chip.dataset.kind = up ? "ok" : "warn";
+            chip.prepend(icon(up ? "i-check" : "i-alert"));
+            body.appendChild(chip);
+            const err = (health.errors || health.model_errors || {})[info.key];
+            if (!up && err) { body.appendChild(node("p", "err", err)); }
+            card.append(ic, body);
+            grid.appendChild(card);
+        });
+    }
+
+    const info = $("fusionInfo");
+    info.replaceChildren();
+
+    let saved = null;
+    try { saved = JSON.parse(store.get(KEY_WEIGHTS, "null")); } catch (e) { saved = null; }
+
+    const w = saved && saved.weights;
+    const f2 = (v) => (typeof v === "number" ? v.toFixed(2) : "?");
+
+    const lines = [
+        ["Zenodo branch", w ? f2(w.a) + " × Zenodo URL model + " + f2(1 - w.a) + " × screenshot model" : "a × Zenodo URL model + (1 − a) × screenshot model"],
+        ["Phish360 branch", w ? f2(w.b) + " × Phish360 URL model + " + f2(1 - w.b) + " × page content model" : "b × Phish360 URL model + (1 − b) × page content model"],
+        ["Final score", w ? f2(w.alpha) + " × Zenodo branch + " + f2(1 - w.alpha) + " × Phish360 branch" : "α × Zenodo branch + (1 − α) × Phish360 branch"]
+    ];
+
+    lines.forEach(([name, formula]) => {
+        const p = node("p", "formula");
+        p.appendChild(node("span", "formula-name", name + ":  "));
+        p.appendChild(node("b", "", formula));
+        info.appendChild(p);
+    });
+
+    const status = health && health.fusion_status ? health.fusion_status : (saved && saved.status);
+    const line = node("p", "branch-note");
+    if (saved) {
+        line.textContent = "Weights from your last analysis, threshold " + pct(saved.threshold) + ". Fusion status: " + (status || "unknown") + ".";
+    } else {
+        line.textContent = "Run an analysis to see the saved weights and threshold." + (status ? " Fusion status: " + status + "." : "");
+    }
+    info.appendChild(line);
+}
+
+/* ---------- URL analysis view ---------- */
+
+const HOST_RE = /^([a-z][a-z0-9+.-]*):\/\/(?:[^\/@]+@)?([^\/:?#]+)/i;
+
+function inspectUrl(event) {
+    event.preventDefault();
+    const raw = $("urlInspect").value.replace(/^ +| +$/g, "");
+    const msg = $("urlInspectMsg");
+    const out = $("urlOut");
+    const match = HOST_RE.exec(raw);
+
+    if (!match || !/^https?$/i.test(match[1])) {
+        msg.textContent = "Enter a URL that starts with http:// or https:// and contains a host name.";
+        msg.hidden = false;
+        out.hidden = true;
+        return;
+    }
+    msg.hidden = true;
+
+    const count = (re) => (raw.match(re) || []).length;
+    const chars = (s) => Array.from(s).length;
+    const rest = raw.slice(match[0].length);
+
+    const parts = $("urlParts");
+    parts.replaceChildren();
+    [["Scheme", match[1].toLowerCase()], ["Host", match[2]], ["Rest of the URL", rest || "(none)"]].forEach(([k, v]) => {
+        parts.appendChild(node("dt", "", k));
+        parts.appendChild(node("dd", "", v));
+    });
+
+    const features = [
+        ["URL length", chars(raw)], ["Dots", count(/\./g)], ["Hyphens", count(/-/g)], ["Digits", count(/[0-9]/g)],
+        ["Slashes", count(/\//g)], ["At signs", count(/@/g)], ["Question marks", count(/\?/g)], ["Equals signs", count(/=/g)],
+        ["Uses HTTPS", /^https:\/\//i.test(raw) ? "Yes" : "No"], ["Host length", chars(match[2])]
+    ];
+
+    const tiles = $("urlTiles");
+    tiles.replaceChildren();
+    features.forEach(([label, value]) => {
+        const tile = node("div", "tile");
+        tile.appendChild(node("b", "", String(value)));
+        tile.appendChild(node("span", "", label));
+        tiles.appendChild(tile);
+    });
+
+    out.hidden = false;
+}
+
+$("urlForm").addEventListener("submit", inspectUrl);
+
+/* ---------- settings ---------- */
+
+$("settingsForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    apiBase = $("apiBase").value.trim();
+    if (apiBase && !/^https?:\/\//i.test(apiBase)) { $("settingsMsg").textContent = "The address must start with http:// or https://."; return; }
+    store.set(KEY_API, apiBase);
+    $("settingsMsg").textContent = "Testing the connection";
+    await refreshHealth();
+    $("settingsMsg").textContent = state.health ? "Connected. " + $("apiPillText").textContent + "." : "Saved, but the API did not answer at " + (apiBase || location.origin) + ".";
+});
+
+/* ---------- start ---------- */
+
+updateMode();
+renderKpis();
+refreshHealth();
+})();
+</script>
+</body>
+</html>

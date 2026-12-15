@@ -1,0 +1,28 @@
+{
+  "model": "TF-IDF (L2) + Logistic Regression, length-augmented v2",
+  "text_column": "web_text",
+  "max_text_length": 20000,
+  "num_features": 65536,
+  "best_reg_param": 0.03,
+  "threshold": 0.26,
+  "selection_metric": "validation PR-AUC (full texts + excerpts)",
+  "test_metrics": {
+    "accuracy": 0.9649122807017544,
+    "precision": 0.9711864406779661,
+    "recall": 0.9424342105263158,
+    "f1": 0.9565943238731218,
+    "roc_auc": 0.9905098307840509,
+    "pr_auc": 0.988461540324672
+  },
+  "test_metrics_excerpts": {
+    "accuracy": 0.8495778971603991,
+    "precision": 0.7228813559322034,
+    "recall": 0.9291938997821351,
+    "f1": 0.8131553860819828,
+    "roc_auc": 0.9485255397577664,
+    "pr_auc": 0.913134541172125,
+    "fpr_short_legit": 0.208984375,
+    "rows": 2606
+  },
+  "note": "Retrained with random-length excerpts of both classes, L2-normalised TF-IDF and balanced class weights so that text length no longer predicts phishing (train_text_model_v2.py)."
+}

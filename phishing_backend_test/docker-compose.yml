@@ -1,0 +1,15 @@
+﻿services:
+  phishguard:
+    build: .
+    container_name: phishguard-ai
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - ../:/project:ro
+    environment:
+      PYSPARK_PYTHON: /usr/local/bin/python
+      PYSPARK_DRIVER_PYTHON: /usr/local/bin/python
+      SPARK_LOCAL_IP: 127.0.0.1
+    command:
+      - python
+      - /project/phishing_backend_test/docker_bootstrap.py

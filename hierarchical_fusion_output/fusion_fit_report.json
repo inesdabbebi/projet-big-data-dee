@@ -1,0 +1,244 @@
+{
+  "fitted": {
+    "a": 0.45,
+    "b": 0.05,
+    "alpha": 0.5,
+    "thresholds": {
+      "url_only": 0.64,
+      "url_image": 0.23,
+      "url_text": 0.5,
+      "full_multimodal": 0.36
+    }
+  },
+  "validation_auc": {
+    "a": 0.9792289348171701,
+    "b": 0.9914306855451565,
+    "alpha": 0.7846234868315171
+  },
+  "test": {
+    "url_only": {
+      "default_0.5": {
+        "samples": 16867,
+        "accuracy": 0.7340040209776448,
+        "precision": 0.8477180425944695,
+        "recall": 0.5966243467553364,
+        "f1": 0.7003453296462732,
+        "roc_auc": 0.8271373883280944,
+        "pr_auc": 0.8413891411210943
+      },
+      "default_0.5+reputation": {
+        "samples": 16867,
+        "accuracy": 0.757665611721176,
+        "precision": 0.8572296196720672,
+        "recall": 0.6417461192223343,
+        "f1": 0.7339995804238181,
+        "roc_auc": 0.8486219084631437,
+        "pr_auc": 0.8575284784181672
+      },
+      "fitted": {
+        "samples": 16867,
+        "accuracy": 0.6336574324684763,
+        "precision": 0.8807833572119735,
+        "recall": 0.3433115814883505,
+        "f1": 0.4940517565314256,
+        "roc_auc": 0.8271373883280944,
+        "pr_auc": 0.8413891411210943
+      },
+      "fitted+reputation": {
+        "samples": 16867,
+        "accuracy": 0.6647219771176813,
+        "precision": 0.8926039996117774,
+        "recall": 0.4052241271457521,
+        "f1": 0.5573999656382331,
+        "roc_auc": 0.8504485928062108,
+        "pr_auc": 0.8609454833570312
+      }
+    },
+    "url_image": {
+      "default_0.5": {
+        "samples": 2558,
+        "accuracy": 0.7599687255668491,
+        "precision": 1.0,
+        "recall": 0.1600547195622435,
+        "f1": 0.2759433962264151,
+        "roc_auc": 0.9593639112956062,
+        "pr_auc": 0.9161350937791883
+      },
+      "default_0.5+reputation": {
+        "samples": 2558,
+        "accuracy": 0.8225175918686474,
+        "precision": 0.9792387543252595,
+        "recall": 0.387140902872777,
+        "f1": 0.5549019607843138,
+        "roc_auc": 0.970604333687498,
+        "pr_auc": 0.9354224933102414
+      },
+      "fitted": {
+        "samples": 2558,
+        "accuracy": 0.8924941360437842,
+        "precision": 0.8958333333333334,
+        "recall": 0.7058823529411765,
+        "f1": 0.7895944912012242,
+        "roc_auc": 0.9603912134220166,
+        "pr_auc": 0.9183078435705408
+      },
+      "fitted+reputation": {
+        "samples": 2558,
+        "accuracy": 0.9351055512118843,
+        "precision": 0.9064748201438849,
+        "recall": 0.8618331053351573,
+        "f1": 0.8835904628330996,
+        "roc_auc": 0.971459420442863,
+        "pr_auc": 0.9365076319439241
+      }
+    },
+    "url_text": {
+      "default_0.5": {
+        "samples": 1482,
+        "accuracy": 0.8549257759784076,
+        "precision": 0.824793388429752,
+        "recall": 0.8207236842105263,
+        "f1": 0.8227535037098104,
+        "roc_auc": 0.9379102432855594,
+        "pr_auc": 0.9267818656063511
+      },
+      "default_0.5+reputation": {
+        "samples": 1482,
+        "accuracy": 0.8630229419703104,
+        "precision": 0.8303425774877651,
+        "recall": 0.837171052631579,
+        "f1": 0.8337428337428338,
+        "roc_auc": 0.9445964561002047,
+        "pr_auc": 0.9339224530970238
+      },
+      "fitted": {
+        "samples": 1482,
+        "accuracy": 0.9487179487179487,
+        "precision": 0.9523809523809523,
+        "recall": 0.9210526315789473,
+        "f1": 0.9364548494983278,
+        "roc_auc": 0.9713939991569311,
+        "pr_auc": 0.9703443648243357
+      },
+      "fitted+reputation": {
+        "samples": 1482,
+        "accuracy": 0.9547908232118758,
+        "precision": 0.9546218487394958,
+        "recall": 0.9342105263157895,
+        "f1": 0.9443059019118869,
+        "roc_auc": 0.9757730639527882,
+        "pr_auc": 0.9739937494138097
+      }
+    }
+  },
+  "sanity_url_only": [
+    {
+      "url": "https://github.com/torvalds/linux",
+      "expected": 0,
+      "score": 0.263750085707787,
+      "ok": true
+    },
+    {
+      "url": "https://www.google.com/search?q=weather",
+      "expected": 0,
+      "score": 0.20980109271902325,
+      "ok": true
+    },
+    {
+      "url": "https://www.amazon.fr/dp/B08N5WRWNW",
+      "expected": 0,
+      "score": 0.2810150422822239,
+      "ok": true
+    },
+    {
+      "url": "https://fr.wikipedia.org/wiki/Hame%C3%A7onnage",
+      "expected": 0,
+      "score": 0.4763990619669802,
+      "ok": true
+    },
+    {
+      "url": "https://www.facebook.com/login.php",
+      "expected": 0,
+      "score": 0.16369184945627324,
+      "ok": true
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expected": 0,
+      "score": 0.5229663130749399,
+      "ok": true
+    },
+    {
+      "url": "https://www.lemonde.fr/international/article/2024/05/01/test.html",
+      "expected": 0,
+      "score": 0.12806114660159323,
+      "ok": true
+    },
+    {
+      "url": "https://www.esprit.tn/formations",
+      "expected": 0,
+      "score": 0.08678970626913929,
+      "ok": true
+    },
+    {
+      "url": "https://news.ycombinator.com/item?id=1",
+      "expected": 0,
+      "score": 0.5738694999232876,
+      "ok": true
+    },
+    {
+      "url": "https://stackoverflow.com/questions/231767/what-does-the-yield-keyword-do",
+      "expected": 0,
+      "score": 0.0831571486468145,
+      "ok": true
+    },
+    {
+      "url": "https://www.bbc.com/news/world-europe-12345678",
+      "expected": 0,
+      "score": 0.18837309116137746,
+      "ok": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/json.html",
+      "expected": 0,
+      "score": 0.6722468886408802,
+      "ok": false
+    },
+    {
+      "url": "http://paypal-secure-login.verify-account.com/signin.php",
+      "expected": 1,
+      "score": 0.9456420827914042,
+      "ok": true
+    },
+    {
+      "url": "http://192.168.10.5/bank/login.html",
+      "expected": 1,
+      "score": 0.9618793111750716,
+      "ok": true
+    },
+    {
+      "url": "http://secure-update-appleid.com.verify-user.xyz/",
+      "expected": 1,
+      "score": 0.975320874751481,
+      "ok": true
+    },
+    {
+      "url": "http://amaz0n-account-update.com/login?session=12345&id=99",
+      "expected": 1,
+      "score": 0.6760869482722656,
+      "ok": true
+    },
+    {
+      "url": "http://login-microsoftonline-secure.com/common/oauth2",
+      "expected": 1,
+      "score": 0.9447490629331231,
+      "ok": true
+    },
+    {
+      "url": "https://netflix-billing-update.top/account/verify.php",
+      "expected": 1,
+      "score": 0.6581614787941326,
+      "ok": true
+    }
+  ]
+}

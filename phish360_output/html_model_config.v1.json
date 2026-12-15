@@ -1,0 +1,18 @@
+{
+  "model": "TF-IDF + Logistic Regression",
+  "text_column": "web_text",
+  "max_text_length": 20000,
+  "num_features": 65536,
+  "best_reg_param": 0.1,
+  "threshold": 0.775,
+  "selection_metric": "validation_pr_auc",
+  "validation_pr_auc": 0.9736008390067941,
+  "test_metrics": {
+    "accuracy": 0.9456598447424136,
+    "precision": 0.9484732824427481,
+    "recall": 0.9085923217550275,
+    "f1": 0.9281045751633987,
+    "roc_auc": 0.9777931875013134,
+    "pr_auc": 0.9720233896982085
+  }
+}

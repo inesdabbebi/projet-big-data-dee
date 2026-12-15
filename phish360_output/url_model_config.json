@@ -1,0 +1,30 @@
+{
+  "selected_model": "Gradient-Boosted Trees",
+  "features": [
+    "url_length",
+    "n_dots",
+    "n_hyphens",
+    "n_digits",
+    "n_slashes",
+    "n_at",
+    "n_question",
+    "n_equal",
+    "uses_https",
+    "host_length"
+  ],
+  "threshold": 0.4,
+  "validation_selection_metric": "pr_auc",
+  "validation_pr_auc": 0.8229159386706268,
+  "test_metrics": {
+    "accuracy": 0.8069939475453934,
+    "precision": 0.7476923076923077,
+    "recall": 0.7980295566502463,
+    "f1": 0.7720413026211279,
+    "roc_auc": 0.8865957112559879,
+    "pr_auc": 0.8574993744097015,
+    "tn": 714.0,
+    "fp": 164.0,
+    "fn": 123.0,
+    "tp": 486.0
+  }
+}

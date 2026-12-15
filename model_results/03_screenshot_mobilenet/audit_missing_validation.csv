@@ -1,0 +1,1 @@
+sample_id,matched_url_id,url,label,label_num,host,registrable_domain,image_path,resolved_path,image_id,sha256,match_method,split,entropy,url_length,num_www,ratio_digits_url,num_subdomains,length_hostname,random_domain,num_dots,num_hyphens,ratio_digits_host,prefix_suffix,num_question_mark,num_eq,domain_age,num_ips,ttl,num_name_servers,local_image_path

@@ -1,0 +1,28 @@
+{
+  "architecture": "MobileNetV3-Small",
+  "pretrained": true,
+  "head_only": true,
+  "train_subsample_limit": 4000,
+  "train_samples_used": 4000,
+  "validation_metrics": {
+    "samples": 1313,
+    "accuracy": 0.8827113480578828,
+    "precision": 0.8652291105121294,
+    "recall": 0.7552941176470588,
+    "f1": 0.8065326633165829,
+    "roc_auc": 0.9246952835188129,
+    "pr_auc": 0.8568694581398759
+  },
+  "test_metrics": {
+    "samples": 2558,
+    "accuracy": 0.872556684910086,
+    "precision": 0.8438030560271647,
+    "recall": 0.679890560875513,
+    "f1": 0.753030303030303,
+    "roc_auc": 0.9353346256973787,
+    "pr_auc": 0.8417148238522271
+  },
+  "seed": 42,
+  "threshold": 0.5,
+  "note": "Filename-based URL-image associations, not proven page correspondences"
+}

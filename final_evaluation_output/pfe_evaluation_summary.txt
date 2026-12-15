@@ -1,0 +1,68 @@
+MULTIMODAL PHISHING DETECTION — EXPERIMENTAL EVALUATION
+==========================================================
+
+Architecture:
+Zenodo: URL + MobileNetV3 screenshot model
+Phish360: URL + HTML/text model
+Final: Hierarchical late fusion
+
+INDIVIDUAL MODEL TEST RESULTS
+----------------------------------------
+
+Model: Zenodo Screenshot (MobileNetV3)
+Dataset: Zenodo
+Samples: 2558
+Threshold: 0.275
+Accuracy: 0.8890
+Precision: 0.7572
+Recall: 0.9001
+F1-score: 0.8225 (95% CI 0.8053 to 0.8412)
+ROC-AUC: 0.9353
+PR-AUC: 0.8417 (95% CI 0.8145 to 0.8706)
+
+Model: Phish360 URL
+Dataset: Phish360
+Samples: 1487
+Threshold: 0.400
+Accuracy: 0.8070
+Precision: 0.7477
+Recall: 0.7980
+F1-score: 0.7720 (95% CI 0.7472 to 0.7950)
+ROC-AUC: 0.8866
+PR-AUC: 0.8575 (95% CI 0.8375 to 0.8766)
+
+Model: Phish360 HTML/Text
+Dataset: Phish360
+Samples: 1417
+Threshold: 0.775
+Accuracy: 0.9457
+Precision: 0.9485
+Recall: 0.9086
+F1-score: 0.9281 (95% CI 0.9117 to 0.9438)
+ROC-AUC: 0.9778
+PR-AUC: 0.9720 (95% CI 0.9625 to 0.9804)
+
+Model: Combined URL (Zenodo + Phish360)
+Dataset: Zenodo + Phish360
+Samples: 11581
+Threshold: 0.625
+Accuracy: 0.8978
+Precision: 0.9413
+Recall: 0.8661
+F1-score: 0.9021 (95% CI 0.8965 to 0.9073)
+ROC-AUC: 0.9670
+PR-AUC: 0.9735 (95% CI 0.9712 to 0.9756)
+
+HIERARCHICAL FUSION
+----------------------------------------
+
+Not evaluated.
+Reason: No aligned four-model test predictions are available.
+No final fusion accuracy is reported because the conditions for a valid fusion evaluation are not met.
+
+LIMITATIONS
+----------------------------------------
+- The individual models were evaluated on different test sets; their scores are not paired comparisons.
+- Thresholds were selected on validation data, not on the test sets.
+- Confidence intervals resample webpages, not domains.
+- Training/test independence across models must be verified before any fusion result is reported.

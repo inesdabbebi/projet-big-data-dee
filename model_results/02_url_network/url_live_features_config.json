@@ -1,0 +1,31 @@
+{
+  "feature_names": [
+    "entropy",
+    "url_length",
+    "num_www",
+    "ratio_digits_url",
+    "num_subdomains",
+    "length_hostname",
+    "num_dots",
+    "num_hyphens",
+    "ratio_digits_host",
+    "prefix_suffix",
+    "num_question_mark",
+    "num_eq"
+  ],
+  "feature_count": 12,
+  "label_mapping": {
+    "0": "legitimate",
+    "1": "phishing"
+  },
+  "split_method": "GroupShuffleSplit by hostname",
+  "seed": 42,
+  "feature_version": "live_lexical_v1",
+  "source_csv": "merged_features_final.csv",
+  "split_sizes": {
+    "train": 48477,
+    "validation": 5525,
+    "test": 5998
+  },
+  "excluded_feature": "random_domain (calculation not documented)"
+}

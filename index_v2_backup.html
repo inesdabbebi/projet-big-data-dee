@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhishGuard AI - Détection d'hameçonnage multimodale</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5v6c0 5.5 3.4 9.4 8 11 4.6-1.6 8-5.5 8-11V5z' fill='%235b4bdb'/%3E%3C/svg%3E">
+<style>
+/* =========================================================
+   Design tokens
+   ========================================================= */
+:root {
+    --font: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
+
+    --bg: #f3f1fa;
+    --bg-glow-1: rgba(139, 120, 255, .22);
+    --bg-glow-2: rgba(96, 165, 250, .14);
+    --surface: #ffffff;
+    --surface-2: #f8f7fd;
+    --surface-3: #f1eefb;
+    --border: #e6e2f3;
+    --border-strong: #d6d0ec;
+    --text: #1a1736;
+    --text-2: #3d3962;
+    --muted: #716d93;
+
+    --accent: #5a48d8;
+    --accent-2: #8a5cf6;
+    --accent-ink: #4535c4;
+    --accent-soft: #eeeafe;
+    --accent-grad: linear-gradient(135deg, #5a48d8 0%, #8a5cf6 100%);
+
+    --side-1: #15123a;
+    --side-2: #241d5c;
+    --side-text: #d9d5f7;
+    --side-muted: #9c96cc;
+
+    --tile-1: #18154a;
+    --tile-2: #2b2272;
+
+    --ok: #0e9a72;
+    --ok-soft: #e2f5ee;
+    --bad: #d9345a;
+    --bad-soft: #fde8ee;
+    --warn: #c27c0e;
+    --warn-soft: #fcf1dc;
+    --info: #3a6fd8;
+    --info-soft: #e5eefc;
+
+    --c-zen-url: #5a48d8;
+    --c-image: #8a5cf6;
+    --c-p360-url: #2f8fd8;
+    --c-html: #19a7a0;
+
+    --radius: 18px;
+    --radius-sm: 12px;
+    --shadow: 0 1px 2px rgba(26, 23, 54, .04), 0 12px 32px -14px rgba(52, 38, 140, .20);
+    --shadow-lg: 0 24px 60px -24px rgba(52, 38, 140, .35);
+    --ring: 0 0 0 4px rgba(90, 72, 216, .16);
+}
+
+[data-theme="dark"] {
+    --bg: #0c0a1d;
+    --bg-glow-1: rgba(120, 96, 255, .18);
+    --bg-glow-2: rgba(59, 130, 246, .10);
+    --surface: #15122d;
+    --surface-2: #1a1638;
+    --surface-3: #211c45;
+    --border: #2a2553;
+    --border-strong: #3a3470;
+    --text: #eeebff;
+    --text-2: #cfcaf2;
+    --muted: #9d98c7;
+    --accent: #8c7cff;
+    --accent-2: #b08cff;
+    --accent-ink: #b3a8ff;
+    --accent-soft: #262056;
+    --side-1: #0a0819;
+    --side-2: #17123d;
+    --tile-1: #1a1646;
+    --tile-2: #2a2170;
+    --ok: #34c99a;
+    --ok-soft: #12322b;
+    --bad: #ff5c7f;
+    --bad-soft: #3a1626;
+    --warn: #f0b43c;
+    --warn-soft: #362a12;
+    --info: #6f9cff;
+    --info-soft: #18264a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 16px 40px -18px rgba(0, 0, 0, .6);
+    --shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, .7);
+    --ring: 0 0 0 4px rgba(140, 124, 255, .25);
+}
+
+/* =========================================================
+   Base
+   ========================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text);
+    background:
+        radial-gradient(900px 500px at 85% -10%, var(--bg-glow-1), transparent 60%),
+        radial-gradient(700px 500px at 30% 110%, var(--bg-glow-2), transparent 60%),
+        var(--bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent-ink); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.ic { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ic-sm { width: 16px; height: 16px; }
+.ic-lg { width: 26px; height: 26px; }
+[hidden] { display: none !important; }
+:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 10px; }
+
+/* =========================================================
+   Layout
+   ========================================================= */
+.app { display: grid; grid-template-columns: 268px 1fr; min-height: 100vh; }
+
+.sidebar {
+    position: sticky; top: 0; height: 100vh;
+    display: flex; flex-direction: column; gap: 22px;
+    padding: 26px 18px 18px;
+    color: var(--side-text);
+    background:
+        radial-gradient(260px 220px at 30% 0%, rgba(138, 92, 246, .35), transparent 70%),
+        radial-gradient(300px 260px at 0% 100%, rgba(90, 72, 216, .35), transparent 70%),
+        linear-gradient(180deg, var(--side-1), var(--side-2));
+    border-radius: 0 28px 28px 0;
+    overflow-y: auto;
+}
+.brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-bottom: 6px; }
+.brand-logo { width: 64px; height: 64px; filter: drop-shadow(0 10px 24px rgba(138, 92, 246, .55)); }
+.brand-name { font-family: var(--font-display); font-weight: 700; font-size: 22px; color: #fff; letter-spacing: -.01em; }
+.brand-name span { background: linear-gradient(90deg, #a99bff, #d4b4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-tag { font-size: 12.5px; color: var(--side-muted); line-height: 1.4; }
+
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav button {
+    display: flex; align-items: center; gap: 14px;
+    width: 100%; padding: 12px 16px;
+    border: 0; border-radius: 14px;
+    background: transparent; color: var(--side-text);
+    font-size: 15px; font-weight: 500; text-align: left;
+    transition: background .2s, color .2s, transform .2s;
+}
+.nav button:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.nav button[aria-current="page"] {
+    color: #fff; font-weight: 650;
+    background: linear-gradient(135deg, rgba(122, 102, 255, .95), rgba(160, 110, 255, .85));
+    box-shadow: 0 10px 24px -10px rgba(138, 92, 246, .8), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+.nav .badge-count { margin-left: auto; font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: rgba(255, 255, 255, .14); }
+
+.side-card {
+    margin-top: auto;
+    padding: 18px 16px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .10);
+    text-align: center;
+}
+.side-card .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #fff; font-weight: 600; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #9c96cc; box-shadow: 0 0 0 4px rgba(156, 150, 204, .18); flex: none; }
+.dot.ok { background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, .18); }
+.dot.warn { background: #fbbf24; box-shadow: 0 0 0 4px rgba(251, 191, 36, .18); }
+.dot.bad { background: #fb7185; box-shadow: 0 0 0 4px rgba(251, 113, 133, .18); }
+.side-card p { margin: 6px 0 0; font-size: 12px; color: var(--side-muted); }
+
+.profile { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; background: linear-gradient(135deg, #8a5cf6, #ec4899); flex: none; }
+.profile strong { display: block; color: #fff; font-size: 14px; }
+.profile small { color: var(--side-muted); font-size: 12px; }
+
+.main { min-width: 0; padding: 26px 34px 40px; }
+
+/* =========================================================
+   Header / hero
+   ========================================================= */
+.topbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 4px; }
+.icon-btn {
+    position: relative; display: inline-grid; place-items: center;
+    width: 44px; height: 44px; border-radius: 14px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-2); box-shadow: var(--shadow);
+}
+.icon-btn:hover { color: var(--accent); }
+.icon-btn .pill-count { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--bg); }
+.theme-switch { display: inline-flex; padding: 4px; gap: 2px; border-radius: 99px; background: var(--side-1); box-shadow: var(--shadow); }
+.theme-switch button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: #9c96cc; display: grid; place-items: center; }
+.theme-switch button[aria-pressed="true"] { background: rgba(255, 255, 255, .14); color: #fff; }
+
+.popover {
+    position: absolute; right: 0; top: 54px; z-index: 30; width: min(380px, 90vw);
+    padding: 14px; border-radius: 16px; background: var(--surface);
+    border: 1px solid var(--border); box-shadow: var(--shadow-lg); text-align: left;
+}
+.popover h4 { margin: 2px 4px 10px; font-size: 14px; }
+.popover ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 340px; overflow: auto; }
+.popover li { font-size: 13px; color: var(--text-2); padding: 10px 12px; border-radius: 12px; background: var(--surface-2); display: flex; gap: 10px; }
+.notif-wrap { position: relative; }
+
+.hero {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: center;
+    gap: 20px; min-height: 210px; margin-bottom: 22px;
+}
+.hello { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; color: var(--text-2); }
+.hello .wave { font-size: 24px; }
+.hero h1 {
+    margin: 6px 0 8px; font-family: var(--font-display); font-weight: 800;
+    font-size: clamp(38px, 5vw, 60px); line-height: 1.02; letter-spacing: -.03em; color: var(--text);
+}
+.hero h1 span { background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lead { margin: 0; max-width: 560px; font-size: 18px; color: var(--text-2); }
+.hero .underline { width: 72px; height: 4px; border-radius: 4px; background: var(--accent-grad); margin-top: 16px; }
+.hero-art { position: relative; height: 220px; }
+.hero-art svg { width: 100%; height: 100%; overflow: visible; }
+.float { animation: float 6s ease-in-out infinite; transform-origin: center; }
+.float.d2 { animation-delay: -2s; }
+.float.d3 { animation-delay: -4s; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.orbit { animation: spin 26s linear infinite; transform-origin: 180px 112px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* =========================================================
+   Grid / cards
+   ========================================================= */
+.grid-home { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 22px; align-items: start; }
+.col { display: grid; gap: 22px; min-width: 0; }
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px;
+    min-width: 0;
+}
+.card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.card-head h2, .card-head h3 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.card-head p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+.card-head .spacer { flex: 1; }
+.head-icon {
+    width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; flex: none;
+    color: #fff; background: var(--accent-grad); box-shadow: 0 10px 20px -10px rgba(90, 72, 216, .9);
+}
+.head-icon.soft { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+
+.chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+    background: var(--surface-3); color: var(--text-2); border: 1px solid var(--border);
+    white-space: nowrap;
+}
+.chip.accent { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.chip.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.chip.info { background: var(--info-soft); color: var(--info); border-color: transparent; }
+
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    height: 46px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-weight: 600;
+    transition: transform .15s, box-shadow .2s, background .2s;
+}
+.btn:hover { border-color: var(--border-strong); }
+.btn:active { transform: translateY(1px); }
+.btn.primary {
+    border: 0; color: #fff; background: var(--accent-grad);
+    box-shadow: 0 14px 26px -12px rgba(90, 72, 216, .85), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+.btn.primary:hover { box-shadow: 0 18px 30px -12px rgba(90, 72, 216, .95), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn.primary[disabled] { opacity: .7; cursor: progress; }
+.btn.sm { height: 36px; padding: 0 14px; font-size: 13.5px; border-radius: 11px; }
+.btn.ghost { background: transparent; }
+.btn.danger { color: var(--bad); }
+
+/* =========================================================
+   Analysis form
+   ========================================================= */
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.tab {
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 10px;
+    height: 50px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-2); font-weight: 600;
+    transition: all .2s;
+}
+.tab:hover { border-color: var(--border-strong); }
+.tab[aria-selected="true"] {
+    color: var(--accent-ink); background: var(--accent-soft);
+    border-color: rgba(90, 72, 216, .45); box-shadow: inset 0 0 0 1px rgba(90, 72, 216, .25);
+}
+.tab .tick { position: absolute; top: 7px; right: 9px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; }
+.tab .tick .ic { width: 12px; height: 12px; stroke-width: 3; }
+.tab small { font-weight: 500; color: var(--muted); font-size: 11.5px; }
+
+.url-row { display: flex; gap: 12px; }
+.field {
+    position: relative; flex: 1; display: flex; align-items: center; gap: 10px;
+    height: 56px; padding: 0 18px; border-radius: 16px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    transition: border-color .2s, box-shadow .2s;
+}
+.field:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
+.field .ic { color: var(--muted); }
+.field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; height: 100%; }
+.field input::placeholder { color: var(--muted); }
+.url-row .btn { height: 56px; padding: 0 26px; font-size: 16px; border-radius: 16px; }
+
+.tab-panel { margin-top: 14px; }
+.drop {
+    position: relative; display: grid; place-items: center; text-align: center; gap: 6px;
+    min-height: 170px; padding: 20px; border-radius: 16px;
+    border: 1.5px dashed var(--border-strong); background: var(--surface-2);
+    color: var(--muted); transition: border-color .2s, background .2s;
+}
+.drop.drag { border-color: var(--accent); background: var(--accent-soft); }
+.drop strong { color: var(--text); font-size: 15px; }
+.drop .ic-lg { color: var(--accent); }
+.drop img { max-width: 100%; max-height: 220px; border-radius: 12px; box-shadow: var(--shadow); }
+.file-meta { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.file-meta .spacer { flex: 1; }
+textarea.content {
+    width: 100%; min-height: 170px; resize: vertical; padding: 14px 16px;
+    border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; line-height: 1.55; outline: 0;
+}
+textarea.content:focus { border-color: var(--accent); box-shadow: var(--ring); }
+.mode-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+.mode-hint .ic { color: var(--accent); }
+
+.notice { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 14px; }
+.notice.error { background: var(--bad-soft); color: var(--bad); }
+.notice.info { background: var(--info-soft); color: var(--info); }
+
+.progress { height: 4px; border-radius: 4px; overflow: hidden; background: var(--surface-3); margin-top: 16px; }
+.progress span { display: block; height: 100%; width: 40%; border-radius: 4px; background: var(--accent-grad); animation: load 1.2s ease-in-out infinite; }
+@keyframes load { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+
+/* =========================================================
+   Engine diagram
+   ========================================================= */
+.engine { display: grid; grid-template-columns: 1fr 150px 1fr; align-items: center; gap: 8px; }
+.branch-box { padding: 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.branch-box h4 { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 15px; }
+.branch-box h4 .ic { color: var(--accent); }
+.branch-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.branch-box li { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--text-2); }
+.branch-box li .ok-ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-soft); color: var(--ok); flex: none; }
+.branch-box li .ok-ic .ic { width: 12px; height: 12px; stroke-width: 3; }
+.branch-box li.off .ok-ic { background: var(--bad-soft); color: var(--bad); }
+.branch-box li small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.core { display: grid; justify-items: center; gap: 10px; }
+.core-orb {
+    width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: radial-gradient(circle at 35% 30%, #8f7dff, #3b2bb0 60%, #1d1660);
+    box-shadow: 0 0 0 10px rgba(90, 72, 216, .10), 0 0 0 22px rgba(90, 72, 216, .06), 0 20px 40px -12px rgba(59, 43, 176, .8);
+}
+.core-orb .ic { width: 44px; height: 44px; }
+.core .chip { font-size: 12px; }
+.perf-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+.perf { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.perf b { display: block; font-size: 20px; font-family: var(--font-display); letter-spacing: -.01em; }
+.perf span { font-size: 12px; color: var(--muted); }
+
+/* =========================================================
+   KPI tiles / chart / recent
+   ========================================================= */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.tile {
+    position: relative; overflow: hidden;
+    padding: 18px 14px 12px; border-radius: 18px; color: #fff; text-align: center;
+    background: radial-gradient(160px 120px at 50% 0%, rgba(138, 92, 246, .45), transparent 70%), linear-gradient(160deg, var(--tile-1), var(--tile-2));
+    box-shadow: var(--shadow); border: 1px solid rgba(255, 255, 255, .06);
+}
+.tile .ic { width: 28px; height: 28px; margin: 0 auto 6px; display: block; }
+.tile .t-ok { color: #34d399; }
+.tile .t-bad { color: #fb7185; }
+.tile .t-acc { color: #a99bff; }
+.tile b { display: block; font-family: var(--font-display); font-size: 28px; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
+.tile span { font-size: 12.5px; color: #cfc9f5; }
+.tile svg.spark { display: block; width: 100%; height: 34px; margin-top: 6px; }
+
+.chart-card { background: linear-gradient(180deg, var(--tile-1), #120f35); color: #ece9ff; border-color: rgba(255, 255, 255, .06); }
+.chart-card .card-head p { color: #aaa4d8; }
+.chart-card .chip { background: rgba(255, 255, 255, .08); color: #e6e2ff; border-color: rgba(255, 255, 255, .1); }
+.legend { display: flex; gap: 16px; justify-content: flex-end; font-size: 13px; color: #cfc9f5; margin: -6px 0 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+.chart svg { width: 100%; height: 210px; display: block; }
+.chart .empty { height: 210px; display: grid; place-items: center; color: #aaa4d8; font-size: 14px; text-align: center; }
+
+.recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.recent li button {
+    width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+    padding: 10px; border: 0; border-radius: 12px; background: transparent; text-align: left;
+}
+.recent li button:hover { background: var(--surface-2); }
+.recent .r-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-3); color: var(--accent); }
+.recent .r-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 550; }
+.recent .r-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.empty-state { padding: 22px; text-align: center; color: var(--muted); font-size: 14px; }
+
+.banner {
+    display: flex; align-items: center; gap: 18px; padding: 20px 22px; border-radius: var(--radius);
+    color: #fff; background: radial-gradient(400px 200px at 100% 0%, rgba(138, 92, 246, .5), transparent 70%), linear-gradient(120deg, var(--side-1), var(--side-2));
+    box-shadow: var(--shadow);
+}
+.banner .globe { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .1); color: #c9bfff; flex: none; }
+.banner h3 { margin: 0; font-size: 17px; }
+.banner p { margin: 3px 0 0; font-size: 13.5px; color: #c5bfee; }
+.banner .btn { margin-left: auto; white-space: nowrap; flex: none; border: 0; background: rgba(255, 255, 255, .95); color: var(--side-1); }
+
+/* =========================================================
+   Result
+   ========================================================= */
+.result { scroll-margin-top: 20px; }
+.verdict {
+    display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; align-items: center;
+    padding: 20px; border-radius: 16px; margin-bottom: 18px;
+    background: var(--surface-2); border: 1px solid var(--border);
+}
+.verdict[data-tone="bad"] { background: linear-gradient(120deg, var(--bad-soft), var(--surface-2) 70%); border-color: color-mix(in srgb, var(--bad) 30%, transparent); }
+.verdict[data-tone="ok"] { background: linear-gradient(120deg, var(--ok-soft), var(--surface-2) 70%); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+.gauge { position: relative; width: 150px; height: 150px; }
+.gauge svg { width: 150px; height: 150px; transform: rotate(-90deg); }
+.gauge .val { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.gauge .val b { display: block; font-family: var(--font-display); font-size: 32px; letter-spacing: -.02em; line-height: 1; }
+.gauge .val small { color: var(--muted); font-size: 11.5px; }
+.verdict h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 26px; letter-spacing: -.02em; }
+.verdict[data-tone="bad"] h3 { color: var(--bad); }
+.verdict[data-tone="ok"] h3 { color: var(--ok); }
+.verdict .url-line { font-size: 14px; color: var(--text-2); word-break: break-all; margin-bottom: 10px; }
+.verdict .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.verdict .explain { margin: 12px 0 0; font-size: 14px; color: var(--text-2); }
+
+.section-title { display: flex; align-items: center; gap: 8px; margin: 22px 0 12px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.section-title .ic { color: var(--accent); width: 17px; height: 17px; }
+
+.branches { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.branch-res { padding: 16px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); }
+.branch-res header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.branch-res header h4 { margin: 0; font-size: 15px; }
+.branch-res header b { font-family: var(--font-display); font-size: 20px; }
+.meter { margin-top: 10px; }
+.meter .lbl { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--text-2); }
+.meter .lbl em { font-style: normal; color: var(--muted); font-size: 12px; }
+.meter .bar { position: relative; height: 9px; margin-top: 6px; border-radius: 9px; background: var(--surface-3); overflow: visible; }
+.meter .bar span { display: block; height: 100%; border-radius: 9px; transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+.meter .bar i { position: absolute; top: -4px; width: 2px; height: 17px; background: var(--text); opacity: .55; border-radius: 2px; }
+.meter.missing .lbl { color: var(--muted); }
+
+.weights { display: flex; height: 14px; border-radius: 10px; overflow: hidden; background: var(--surface-3); }
+.weights span { height: 100%; }
+.weights-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12.5px; color: var(--text-2); }
+.weights-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.rep-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; }
+.rep-facts { padding: 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; }
+.rep-facts dt { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+.rep-facts dd { margin: 2px 0 10px; font-weight: 600; word-break: break-all; }
+.rep-facts .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.indicators { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.indicators li { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 12px; font-size: 13.5px; background: var(--surface-2); border: 1px solid var(--border); }
+.indicators li .ic { margin-top: 1px; }
+.indicators li.strong { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+.indicators li.medium { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.indicators li.rule { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
+.indicators li.info { color: var(--text-2); }
+
+details.notes { margin-top: 18px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); }
+details.notes summary { cursor: pointer; padding: 12px 14px; font-size: 13.5px; font-weight: 600; color: var(--text-2); list-style: none; display: flex; align-items: center; gap: 8px; }
+details.notes summary::-webkit-details-marker { display: none; }
+details.notes ul { margin: 0; padding: 0 16px 14px 34px; font-size: 13px; color: var(--muted); display: grid; gap: 6px; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.disclaimer { margin-top: 14px; font-size: 12px; color: var(--muted); }
+
+/* =========================================================
+   Tables (history / reports)
+   ========================================================= */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.toolbar .field { height: 44px; flex: 1 1 260px; border-radius: 12px; }
+.toolbar .field input { font-size: 14px; }
+.seg { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--surface-3); border: 1px solid var(--border); }
+.seg button { border: 0; background: transparent; padding: 7px 13px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow); }
+.table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--surface-2); font-weight: 700; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover td { background: var(--surface-2); }
+td.url-cell { max-width: 380px; overflow: hidden; text-overflow: ellipsis; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.best { font-weight: 750; color: var(--ok); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.model-card { padding: 16px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); }
+.model-card .tag { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-ink); }
+.model-card h4 { margin: 4px 0 2px; font-size: 15px; }
+.model-card p { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); min-height: 36px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; margin: 0; font-size: 13px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.list-clean { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; color: var(--text-2); }
+
+.view-head { display: flex; align-items: flex-end; gap: 16px; margin: 8px 0 22px; }
+.view-head h1 { margin: 0; font-family: var(--font-display); font-size: 34px; letter-spacing: -.02em; }
+.view-head p { margin: 4px 0 0; color: var(--muted); }
+.view-head .spacer { flex: 1; }
+
+.form-grid { display: grid; gap: 16px; max-width: 640px; }
+.form-grid label { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.form-grid .field { height: 48px; border-radius: 12px; }
+.form-grid .field input { font-size: 15px; }
+.form-grid small { font-weight: 400; color: var(--muted); }
+.saved { color: var(--ok); font-size: 13px; font-weight: 600; }
+
+.toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px); opacity: 0; z-index: 50;
+    padding: 12px 18px; border-radius: 14px; background: var(--side-1); color: #fff; font-size: 14px; box-shadow: var(--shadow-lg);
+    transition: opacity .25s, transform .25s; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.fade-in { animation: fade .45s ease both; }
+@keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.mobile-nav { display: none; }
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 1280px) {
+    .grid-home { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; }
+    .hero-art { display: none; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 980px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .mobile-nav {
+        display: flex; gap: 6px; overflow-x: auto; position: sticky; top: 0; z-index: 20;
+        padding: 10px 14px; background: var(--side-1);
+    }
+    .mobile-nav button { flex: none; border: 0; border-radius: 10px; padding: 8px 12px; background: transparent; color: #d9d5f7; font-weight: 600; font-size: 13.5px; }
+    .mobile-nav button[aria-current="page"] { background: rgba(255, 255, 255, .14); color: #fff; }
+    .main { padding: 18px; }
+    .engine { grid-template-columns: 1fr; }
+    .core { order: -1; }
+    .branches, .grid-2, .rep-grid { grid-template-columns: 1fr; }
+    .perf-row { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 620px) {
+    .tabs { grid-template-columns: 1fr; }
+    .url-row { flex-direction: column; }
+    .tiles { grid-template-columns: 1fr; }
+    .verdict { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .verdict .chips { justify-content: center; }
+    .grid-4 { grid-template-columns: 1fr; }
+    .banner { flex-direction: column; text-align: center; }
+    .banner .btn { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* =========================================================
+   Print: only the analysis report
+   ========================================================= */
+.print-head { display: none; }
+@media print {
+    body { background: #fff; color: #000; }
+    .sidebar, .mobile-nav, .topbar, .hero, .no-print, .view:not(#view-home), #formCard, #engineCard, .col-side, .banner, .toast { display: none !important; }
+    .app, .grid-home { display: block; }
+    .main { padding: 0; }
+    .card { box-shadow: none; border: 1px solid #ccc; }
+    .print-head { display: block; margin-bottom: 14px; }
+    details.notes { display: block; }
+    details.notes ul { display: grid; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     Icon sprite
+     ========================================================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <linearGradient id="g-shield" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#9d8cff"/><stop offset=".55" stop-color="#5a48d8"/><stop offset="1" stop-color="#2a1f8f"/>
+        </linearGradient>
+        <linearGradient id="g-rim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#8a5cf6"/>
+        </linearGradient>
+    </defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.5-1.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 16-5-5L5 20"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16h.01"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="i-fusion" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-hook" viewBox="0 0 24 24"><path d="M14 3v10.5a4 4 0 1 1-8 0V12"/><path d="m6 12 2.2 2"/><circle cx="14" cy="3" r="1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3.5L3 10"/><path d="M3 4v6h6M4 13a8 8 0 0 0 14.9 3.5L21 14"/><path d="M21 20v-6h-6"/></symbol>
+</svg>
+
+<nav class="mobile-nav" aria-label="Navigation">
+    <button data-view="home" aria-current="page">Accueil</button>
+    <button data-view="analyze">Analyser</button>
+    <button data-view="history">Historique</button>
+    <button data-view="reports">Rapports</button>
+    <button data-view="settings">Paramètres</button>
+</nav>
+
+<div class="app">
+    <!-- =====================================================
+         Sidebar
+         ===================================================== -->
+    <aside class="sidebar">
+        <div class="brand">
+            <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M32 4 9 12v16c0 15 10 26 23 31 13-5 23-16 23-31V12z" fill="url(#g-shield)" stroke="url(#g-rim)" stroke-width="2.5"/>
+                <path d="M36 17v18a8 8 0 1 1-16 0v-2" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="m20 33 4.5 4" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
+                <circle cx="36" cy="15" r="2.6" fill="none" stroke="#fff" stroke-width="2.4"/>
+            </svg>
+            <div class="brand-name">PhishGuard <span>AI</span></div>
+            <div class="brand-tag">Détecter · Protéger ·<br>Naviguer en sécurité</div>
+        </div>
+
+        <nav class="nav" aria-label="Navigation principale">
+            <button data-view="home" aria-current="page"><svg class="ic"><use href="#i-home"/></svg>Accueil</button>
+            <button data-view="analyze"><svg class="ic"><use href="#i-search"/></svg>Analyser</button>
+            <button data-view="history"><svg class="ic"><use href="#i-clock"/></svg>Historique<span class="badge-count" id="navHistoryCount">0</span></button>
+            <button data-view="reports"><svg class="ic"><use href="#i-chart"/></svg>Rapports</button>
+            <button data-view="settings"><svg class="ic"><use href="#i-settings"/></svg>Paramètres</button>
+        </nav>
+
+        <div class="side-card">
+            <svg class="ic ic-lg" style="color:#34d399;margin-bottom:8px"><use href="#i-shield-check"/></svg>
+            <div class="status"><span class="dot" id="apiDot"></span><span id="apiStatus">Connexion à l'API…</span></div>
+            <p id="apiSub">Les URL ne sont jamais visitées.</p>
+        </div>
+
+        <div class="profile">
+            <div class="avatar" id="avatar">I</div>
+            <div><strong id="profileName">Ines</strong><small id="profileRole">Data Science &amp; IA</small></div>
+        </div>
+    </aside>
+
+    <!-- =====================================================
+         Main
+         ===================================================== -->
+    <main class="main">
+        <div class="topbar">
+            <div class="theme-switch" role="group" aria-label="Thème">
+                <button id="themeLight" aria-pressed="true" title="Thème clair"><svg class="ic ic-sm"><use href="#i-sun"/></svg></button>
+                <button id="themeDark" aria-pressed="false" title="Thème sombre"><svg class="ic ic-sm"><use href="#i-moon"/></svg></button>
+            </div>
+            <div class="notif-wrap">
+                <button class="icon-btn" id="bellBtn" aria-haspopup="true" aria-expanded="false" title="Notifications de l'API">
+                    <svg class="ic"><use href="#i-bell"/></svg>
+                    <span class="pill-count" id="bellCount" hidden>0</span>
+                </button>
+                <div class="popover" id="bellPop" hidden>
+                    <h4>Notifications de l'API</h4>
+                    <ul id="bellList"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= HOME ================= -->
+        <section class="view" id="view-home">
+            <header class="hero">
+                <div>
+                    <div class="hello"><span class="wave">👋</span><span id="helloText">Bonjour Ines !</span></div>
+                    <h1>PhishGuard <span>AI</span></h1>
+                    <p class="lead">Une détection d'hameçonnage intelligente grâce à l'analyse multimodale de l'URL, de la capture d'écran et du contenu de la page.</p>
+                    <div class="underline"></div>
+                </div>
+                <div class="hero-art" aria-hidden="true">
+                    <svg viewBox="0 0 360 224">
+                        <defs>
+                            <radialGradient id="g-halo" cx="50%" cy="50%" r="50%">
+                                <stop offset="0" stop-color="#8a5cf6" stop-opacity=".45"/><stop offset="1" stop-color="#8a5cf6" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="g-card" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#e9e4ff" stop-opacity=".85"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="180" cy="112" r="110" fill="url(#g-halo)"/>
+                        <g class="orbit">
+                            <ellipse cx="180" cy="112" rx="150" ry="44" fill="none" stroke="#8a5cf6" stroke-opacity=".35" stroke-width="1.5"/>
+                            <circle cx="330" cy="112" r="5" fill="#8a5cf6"/>
+                            <circle cx="30" cy="112" r="4" fill="#5a48d8"/>
+                        </g>
+                        <g class="float">
+                            <path d="M180 20 128 38v38c0 34 22 58 52 70 30-12 52-36 52-70V38z" fill="url(#g-shield)" stroke="url(#g-rim)" stroke-width="4"/>
+                            <path d="M180 36 142 50v28c0 25 16 43 38 52" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="3"/>
+                            <path d="M190 54v40a16 16 0 1 1-32 0v-4" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+                            <path d="m158 90 9 8" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+                            <circle cx="190" cy="50" r="5" fill="none" stroke="#fff" stroke-width="4"/>
+                        </g>
+                        <g class="float d2">
+                            <rect x="262" y="18" width="62" height="50" rx="12" fill="url(#g-card)" stroke="#c4b8ff"/>
+                            <path d="m274 56 12-13 9 9 7-6 12 10" fill="none" stroke="#5a48d8" stroke-width="3" stroke-linejoin="round"/>
+                            <circle cx="306" cy="32" r="5" fill="#8a5cf6"/>
+                        </g>
+                        <g class="float d3">
+                            <rect x="266" y="128" width="72" height="54" rx="12" fill="url(#g-card)" stroke="#c4b8ff"/>
+                            <path d="m288 145-9 9 9 9M316 145l9 9-9 9M306 141l-8 26" fill="none" stroke="#5a48d8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        </g>
+                        <g class="float">
+                            <rect x="28" y="140" width="62" height="44" rx="12" fill="url(#g-card)" stroke="#c4b8ff"/>
+                            <path d="M44 162a8 8 0 0 0 11 0l5-5a8 8 0 0 0-11-11l-2 2M70 158a8 8 0 0 0-11 0l-5 5a8 8 0 0 0 11 11l2-2" fill="none" stroke="#5a48d8" stroke-width="3" stroke-linecap="round"/>
+                        </g>
+                        <g class="float d2">
+                            <circle cx="62" cy="48" r="20" fill="url(#g-card)" stroke="#c4b8ff"/>
+                            <path d="m53 48 6 6 12-12" fill="none" stroke="#0e9a72" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        </g>
+                    </svg>
+                </div>
+            </header>
+
+            <div class="grid-home">
+                <div class="col">
+                    <!-- Analysis form -->
+                    <section class="card" id="formCard">
+                        <div class="card-head">
+                            <div class="head-icon"><svg class="ic"><use href="#i-bolt"/></svg></div>
+                            <div>
+                                <h2>Analyser une page</h2>
+                                <p>Saisissez une URL, puis ajoutez si possible une capture d'écran et le contenu HTML pour une analyse plus fiable.</p>
+                            </div>
+                        </div>
+
+                        <div class="tabs" role="tablist" aria-label="Type de donnée">
+                            <button class="tab" role="tab" id="tab-url" aria-controls="panel-url" aria-selected="true">
+                                <svg class="ic"><use href="#i-link"/></svg><span>URL <small>requise</small></span>
+                                <span class="tick" id="tickUrl" hidden><svg class="ic"><use href="#i-check"/></svg></span>
+                            </button>
+                            <button class="tab" role="tab" id="tab-shot" aria-controls="panel-shot" aria-selected="false">
+                                <svg class="ic"><use href="#i-image"/></svg><span>Capture d'écran <small>option</small></span>
+                                <span class="tick" id="tickShot" hidden><svg class="ic"><use href="#i-check"/></svg></span>
+                            </button>
+                            <button class="tab" role="tab" id="tab-html" aria-controls="panel-html" aria-selected="false">
+                                <svg class="ic"><use href="#i-code"/></svg><span>Contenu HTML <small>option</small></span>
+                                <span class="tick" id="tickHtml" hidden><svg class="ic"><use href="#i-check"/></svg></span>
+                            </button>
+                        </div>
+
+                        <form id="analyzeForm" novalidate>
+                            <div class="url-row">
+                                <label class="field" for="url">
+                                    <svg class="ic"><use href="#i-link"/></svg>
+                                    <input id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://exemple.com/connexion" aria-label="URL du site à analyser">
+                                </label>
+                                <button class="btn primary" id="analyzeBtn" type="submit">
+                                    <svg class="ic"><use href="#i-search"/></svg><span id="analyzeLabel">Analyser</span><svg class="ic ic-sm"><use href="#i-arrow"/></svg>
+                                </button>
+                            </div>
+
+                            <div class="tab-panel" id="panel-url" role="tabpanel" aria-labelledby="tab-url">
+                                <div class="mode-hint" style="margin-top:4px">
+                                    <svg class="ic ic-sm"><use href="#i-info"/></svg>
+                                    Exemples :
+                                    <button type="button" class="chip" data-example="https://github.com/torvalds/linux">github.com/torvalds/linux</button>
+                                    <button type="button" class="chip" data-example="http://paypal-secure-login.verify-account.com/signin.php">paypal-secure-login…</button>
+                                    <button type="button" class="chip" data-example="http://amaz0n-account-update.com/login?id=99">amaz0n-account-update.com</button>
+                                </div>
+                            </div>
+
+                            <div class="tab-panel" id="panel-shot" role="tabpanel" aria-labelledby="tab-shot" hidden>
+                                <label class="drop" id="drop" for="shot">
+                                    <div id="dropEmpty">
+                                        <svg class="ic ic-lg"><use href="#i-upload"/></svg><br>
+                                        <strong>Déposez une capture d'écran ici</strong><br>
+                                        <span>ou cliquez pour choisir un fichier · ou collez-la avec Ctrl+V</span><br>
+                                        <small>PNG, JPG ou WebP · 8 Mo maximum</small>
+                                    </div>
+                                    <img id="dropPreview" alt="Aperçu de la capture" hidden>
+                                </label>
+                                <input class="sr-only" id="shot" type="file" accept="image/png,image/jpeg,image/webp">
+                                <div class="file-meta" id="shotMeta" hidden>
+                                    <svg class="ic ic-sm"><use href="#i-image"/></svg><span id="shotName"></span><span class="spacer"></span>
+                                    <button type="button" class="btn sm ghost danger" id="shotRemove"><svg class="ic ic-sm"><use href="#i-x"/></svg>Retirer</button>
+                                </div>
+                            </div>
+
+                            <div class="tab-panel" id="panel-html" role="tabpanel" aria-labelledby="tab-html" hidden>
+                                <textarea class="content" id="content" placeholder="Collez ici le code HTML de la page ou son texte visible…" aria-label="Contenu HTML ou texte de la page"></textarea>
+                                <div class="file-meta">
+                                    <span id="contentInfo">0 caractère</span><span class="spacer"></span>
+                                    <label class="btn sm" for="contentFile"><svg class="ic ic-sm"><use href="#i-file"/></svg>Importer un fichier</label>
+                                    <input class="sr-only" id="contentFile" type="file" accept=".html,.htm,.txt,text/html,text/plain">
+                                    <button type="button" class="btn sm ghost danger" id="contentClear"><svg class="ic ic-sm"><use href="#i-x"/></svg>Effacer</button>
+                                </div>
+                            </div>
+
+                            <div class="mode-hint" id="modeHint"></div>
+                            <div class="progress" id="progress" hidden><span></span></div>
+                            <div class="notice error" id="notice" role="alert" hidden></div>
+                        </form>
+                    </section>
+
+                    <!-- Result -->
+                    <section class="card result fade-in" id="resultCard" hidden aria-live="polite"></section>
+
+                    <!-- Engine -->
+                    <section class="card" id="engineCard">
+                        <div class="card-head">
+                            <div class="head-icon soft"><svg class="ic"><use href="#i-cpu"/></svg></div>
+                            <div>
+                                <h2>Moteur d'analyse multimodale</h2>
+                                <p>Deux branches indépendantes, fusionnées par une fusion hiérarchique tardive.</p>
+                            </div>
+                            <span class="spacer"></span>
+                            <span class="chip warn" id="fusionChip"><svg class="ic ic-sm"><use href="#i-fusion"/></svg>Fusion adaptative</span>
+                        </div>
+                        <div class="engine">
+                            <div class="branch-box">
+                                <h4><svg class="ic"><use href="#i-database"/></svg>Branche Zenodo</h4>
+                                <ul>
+                                    <li data-model="zenodo_url"><span class="ok-ic"><svg class="ic"><use href="#i-check"/></svg></span>URL (domaine) · GBT<small>Spark ML</small></li>
+                                    <li data-model="zenodo_image"><span class="ok-ic"><svg class="ic"><use href="#i-check"/></svg></span>Capture · MobileNetV3<small>PyTorch</small></li>
+                                </ul>
+                            </div>
+                            <div class="core">
+                                <div class="core-orb"><svg class="ic"><use href="#i-shield-check"/></svg></div>
+                                <span class="chip accent" id="weightsChip">a · b · α</span>
+                            </div>
+                            <div class="branch-box">
+                                <h4><svg class="ic"><use href="#i-database"/></svg>Branche Phish360</h4>
+                                <ul>
+                                    <li data-model="phish360_url"><span class="ok-ic"><svg class="ic"><use href="#i-check"/></svg></span>URL (lexical) · GBT<small>Spark ML</small></li>
+                                    <li data-model="phish360_html"><span class="ok-ic"><svg class="ic"><use href="#i-check"/></svg></span>Contenu · TF-IDF + RL<small>Spark ML</small></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="perf-row" id="perfRow"></div>
+                    </section>
+                </div>
+
+                <div class="col col-side">
+                    <div class="tiles">
+                        <div class="tile">
+                            <svg class="ic t-acc"><use href="#i-layers"/></svg>
+                            <b id="kTotal">0</b><span>Analyses totales</span>
+                            <svg class="spark" id="sTotal" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
+                        </div>
+                        <div class="tile">
+                            <svg class="ic t-bad"><use href="#i-shield-alert"/></svg>
+                            <b id="kPhish">0</b><span id="kPhishLbl">Phishing détectés</span>
+                            <svg class="spark" id="sPhish" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
+                        </div>
+                        <div class="tile">
+                            <svg class="ic t-ok"><use href="#i-bolt"/></svg>
+                            <b id="kTime">–</b><span>Temps moyen</span>
+                            <svg class="spark" id="sTime" viewBox="0 0 100 30" preserveAspectRatio="none"></svg>
+                        </div>
+                    </div>
+
+                    <section class="card chart-card">
+                        <div class="card-head">
+                            <div><h3>Évolution des analyses</h3><p>Vos analyses enregistrées dans ce navigateur</p></div>
+                            <span class="spacer"></span>
+                            <span class="chip">7 derniers jours</span>
+                        </div>
+                        <div class="legend"><span><i style="background:#60a5fa"></i>Légitimes</span><span><i style="background:#c084fc"></i>Phishing</span></div>
+                        <div class="chart" id="chart"></div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-head">
+                            <div class="head-icon soft"><svg class="ic"><use href="#i-clock"/></svg></div>
+                            <div><h3>Dernières analyses</h3></div>
+                            <span class="spacer"></span>
+                            <button class="btn sm ghost" data-goto="history">Voir tout<svg class="ic ic-sm"><use href="#i-arrow"/></svg></button>
+                        </div>
+                        <ul class="recent" id="recentList"></ul>
+                    </section>
+
+                    <section class="banner">
+                        <div class="globe"><svg class="ic ic-lg"><use href="#i-globe"/></svg></div>
+                        <div>
+                            <h3>Comment fonctionne PhishGuard ?</h3>
+                            <p>Modèles, poids de fusion, seuils et performances mesurées.</p>
+                        </div>
+                        <button class="btn sm" data-goto="reports">En savoir plus<svg class="ic ic-sm"><use href="#i-arrow"/></svg></button>
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= HISTORY ================= -->
+        <section class="view" id="view-history" hidden>
+            <div class="view-head">
+                <div><h1>Historique</h1><p>Analyses enregistrées localement dans ce navigateur.</p></div>
+                <span class="spacer"></span>
+                <button class="btn sm" id="exportCsv"><svg class="ic ic-sm"><use href="#i-download"/></svg>CSV</button>
+                <button class="btn sm" id="exportJson"><svg class="ic ic-sm"><use href="#i-download"/></svg>JSON</button>
+                <button class="btn sm danger" id="clearHistory"><svg class="ic ic-sm"><use href="#i-trash"/></svg>Vider</button>
+            </div>
+            <section class="card">
+                <div class="toolbar">
+                    <label class="field"><svg class="ic"><use href="#i-search"/></svg><input id="histSearch" type="search" placeholder="Rechercher une URL…" aria-label="Rechercher"></label>
+                    <div class="seg" role="group" aria-label="Filtrer par verdict" id="histFilter">
+                        <button data-f="all" aria-pressed="true">Tous</button>
+                        <button data-f="1" aria-pressed="false">Phishing</button>
+                        <button data-f="0" aria-pressed="false">Légitimes</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Date</th><th>URL</th><th>Verdict</th><th class="num">Score</th><th class="num">Seuil</th><th>Mode</th><th class="num">Durée</th></tr></thead>
+                        <tbody id="histBody"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="histEmpty" hidden>Aucune analyse pour l'instant.</div>
+            </section>
+        </section>
+
+        <!-- ================= REPORTS ================= -->
+        <section class="view" id="view-reports" hidden>
+            <div class="view-head">
+                <div><h1>Rapports &amp; performances</h1><p>Métriques mesurées sur les jeux de test, jamais utilisés pour l'entraînement ni le calibrage.</p></div>
+                <span class="spacer"></span>
+                <button class="btn sm" id="reloadMetrics"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Actualiser</button>
+            </div>
+
+            <section class="card">
+                <div class="card-head">
+                    <div class="head-icon"><svg class="ic"><use href="#i-target"/></svg></div>
+                    <div><h2>Performance par mode d'analyse</h2><p>Fusion calibrée + réputation, comparée à la fusion initiale (poids et seuil à 0,5).</p></div>
+                </div>
+                <div class="table-wrap"><table id="modeTable"></table></div>
+                <p class="disclaimer" id="modeNote"></p>
+            </section>
+
+            <section class="card" style="margin-top:22px">
+                <div class="card-head">
+                    <div class="head-icon soft"><svg class="ic"><use href="#i-cpu"/></svg></div>
+                    <div><h2>Les quatre modèles</h2><p>Métriques de test de chaque modèle pris seul.</p></div>
+                </div>
+                <div class="grid-4" id="modelCards"></div>
+            </section>
+
+            <div class="grid-2" style="margin-top:22px">
+                <section class="card">
+                    <div class="card-head">
+                        <div class="head-icon soft"><svg class="ic"><use href="#i-fusion"/></svg></div>
+                        <div><h2>Paramètres de fusion</h2><p id="fusionStatusText"></p></div>
+                    </div>
+                    <dl class="kv" id="fusionKv"></dl>
+                    <div class="section-title" style="margin-top:18px"><svg class="ic"><use href="#i-info"/></svg>Formule</div>
+                    <p style="margin:0;font-size:14px;color:var(--text-2)">
+                        Zenodo = a·URL<sub>domaine</sub> + (1−a)·Capture<br>
+                        Phish360 = b·URL<sub>lexical</sub> + (1−b)·Contenu<br>
+                        Score = α·Zenodo + (1−α)·Phish360<br>
+                        <span style="color:var(--muted);font-size:13px">Une modalité absente est exclue (jamais remplacée par 0), puis la couche de réputation ajuste le score.</span>
+                    </p>
+                </section>
+                <section class="card">
+                    <div class="card-head">
+                        <div class="head-icon soft"><svg class="ic"><use href="#i-alert"/></svg></div>
+                        <div><h2>Limites connues</h2><p>À mentionner dans toute évaluation.</p></div>
+                    </div>
+                    <ul class="list-clean">
+                        <li>Le mode complet (URL + capture + contenu) n'est pas validé : aucun jeu de données ne contient les trois pour une même page.</li>
+                        <li>Dans Zenodo, toutes les URL légitimes sont des pages d'accueil ; le modèle URL Zenodo n'analyse donc que le domaine.</li>
+                        <li>L'URL seule est le mode le plus faible : ajoutez une capture ou le contenu pour une décision fiable.</li>
+                        <li>La réputation repose sur une liste locale de domaines connus, sans consultation en ligne.</li>
+                        <li>Prototype de recherche : un score faible ne garantit pas qu'un site est sûr.</li>
+                    </ul>
+                </section>
+            </div>
+
+            <section class="card" style="margin-top:22px">
+                <div class="card-head">
+                    <div class="head-icon soft"><svg class="ic"><use href="#i-check"/></svg></div>
+                    <div><h2>Contrôle sur des URL réalistes</h2><p>Pages légitimes avec un chemin (absentes des données Zenodo) et URL de phishing typiques, mode URL seule, score des modèles sans réputation.</p></div>
+                </div>
+                <div class="table-wrap"><table id="sanityTable"></table></div>
+            </section>
+        </section>
+
+        <!-- ================= SETTINGS ================= -->
+        <section class="view" id="view-settings" hidden>
+            <div class="view-head"><div><h1>Paramètres</h1><p>Préférences enregistrées dans ce navigateur.</p></div></div>
+            <div class="grid-2">
+                <section class="card">
+                    <div class="card-head"><div class="head-icon soft"><svg class="ic"><use href="#i-settings"/></svg></div><div><h2>Profil &amp; apparence</h2></div></div>
+                    <form class="form-grid" id="prefsForm">
+                        <label>Prénom affiché<span class="field"><input id="prefName" maxlength="40"></span></label>
+                        <label>Rôle<span class="field"><input id="prefRole" maxlength="60"></span></label>
+                        <label>Thème
+                            <span class="seg" id="prefTheme" role="group">
+                                <button type="button" data-t="light" aria-pressed="true">Clair</button>
+                                <button type="button" data-t="dark" aria-pressed="false">Sombre</button>
+                                <button type="button" data-t="system" aria-pressed="false">Système</button>
+                            </span>
+                        </label>
+                        <div><button class="btn primary sm" type="submit">Enregistrer</button> <span class="saved" id="prefsSaved" hidden>Enregistré ✓</span></div>
+                    </form>
+                </section>
+                <section class="card">
+                    <div class="card-head"><div class="head-icon soft"><svg class="ic"><use href="#i-globe"/></svg></div><div><h2>Connexion à l'API</h2></div></div>
+                    <form class="form-grid" id="apiForm">
+                        <label>Adresse de l'API
+                            <span class="field"><input id="apiInput" placeholder="(vide = même adresse que cette page)"></span>
+                            <small>Laissez vide quand la page est servie par l'API (Docker : http://127.0.0.1:8001). Si vous ouvrez le fichier directement, http://127.0.0.1:8001 est utilisé.</small>
+                        </label>
+                        <div><button class="btn primary sm" type="submit">Enregistrer et tester</button> <span class="saved" id="apiSaved" hidden></span></div>
+                    </form>
+                    <div class="section-title"><svg class="ic"><use href="#i-trash"/></svg>Données locales</div>
+                    <button class="btn sm danger" id="clearAll"><svg class="ic ic-sm"><use href="#i-trash"/></svg>Effacer l'historique et les préférences</button>
+                </section>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   Constants and storage
+   ========================================================= */
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_FIELD_BYTES = 1000000;
+const MAX_TEXT_CHARS = 400000;
+const MAX_HTML_CHARS = 800000;
+const HISTORY_LIMIT = 500;
+
+const KEY_API = "phishguard.apiBase";
+const KEY_HISTORY = "phishguard.history.v1";   // same key as v1: old history is kept
+const KEY_PREFS = "phishguard.prefs.v2";
+
+const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    remove(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+};
+
+function defaultApiBase() { return location.protocol === "file:" ? "http://127.0.0.1:8001" : ""; }
+let apiBase = store.get(KEY_API, null);
+if (apiBase === null) apiBase = defaultApiBase();
+const apiUrl = (p) => apiBase.replace(/\/+$/, "") + p;
+
+const prefs = Object.assign({ name: "Ines", role: "Data Science & IA", theme: "light" },
+    (() => { try { return JSON.parse(store.get(KEY_PREFS, "{}")) || {}; } catch (e) { return {}; } })());
+
+const state = { file: null, previewUrl: null, health: null, metrics: null, current: null, busy: false, filter: "all" };
+
+const MODE_FR = {
+    url_only: "URL seule",
+    url_image: "URL + capture",
+    url_text: "URL + contenu",
+    full_multimodal: "Multimodale complète"
+};
+const MODELS = {
+    p_url_zenodo: { name: "URL (domaine)", algo: "GBT · Zenodo", color: "var(--c-zen-url)", health: "zenodo_url" },
+    p_image: { name: "Capture d'écran", algo: "MobileNetV3-Small", color: "var(--c-image)", health: "zenodo_image" },
+    p_url_phish360: { name: "URL (lexical)", algo: "GBT · Phish360", color: "var(--c-p360-url)", health: "phish360_url" },
+    p_html: { name: "Contenu de la page", algo: "TF-IDF + Régression logistique", color: "var(--c-html)", health: "phish360_html" }
+};
+
+/* =========================================================
+   Helpers
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+}
+function icon(name, cls) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("class", "ic" + (cls ? " " + cls : ""));
+    const u = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    u.setAttribute("href", "#i-" + name);
+    s.appendChild(u);
+    return s;
+}
+function svgEl(tag, attrs) {
+    const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+}
+const num = (v) => typeof v === "number" && isFinite(v);
+const pct = (v, d = 1) => num(v) ? (v * 100).toFixed(d).replace(".", ",") + " %" : "–";
+const dec = (v, d = 2) => num(v) ? v.toFixed(d).replace(".", ",") : "–";
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+function hostOf(u) { try { return new URL(u).hostname; } catch (e) { return u; } }
+function relTime(t) {
+    const s = Math.round((Date.now() - t) / 1000);
+    if (s < 60) return "à l'instant";
+    const m = Math.round(s / 60); if (m < 60) return "il y a " + m + " min";
+    const h = Math.round(m / 60); if (h < 24) return "il y a " + h + " h";
+    const d = Math.round(h / 24); return "il y a " + d + " j";
+}
+function fmtMs(ms) { return num(ms) ? (ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1).replace(".", ",") + " s") : "–"; }
+function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function looksLikeHtml(t) { return /<\s*(html|head|body|div|form|input|script|meta|a|p|span|table|img)\b/i.test(t); }
+function download(name, text, type) {
+    const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* =========================================================
+   Theme and profile
+   ========================================================= */
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+    const t = prefs.theme === "system" ? (darkQuery.matches ? "dark" : "light") : prefs.theme;
+    document.documentElement.dataset.theme = t;
+    $("themeLight").setAttribute("aria-pressed", String(t === "light"));
+    $("themeDark").setAttribute("aria-pressed", String(t === "dark"));
+    document.querySelectorAll("#prefTheme button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === prefs.theme)));
+}
+darkQuery.addEventListener("change", applyTheme);
+function savePrefs() { store.set(KEY_PREFS, JSON.stringify(prefs)); }
+function applyProfile() {
+    const name = (prefs.name || "").trim();
+    $("helloText").textContent = name ? "Bonjour " + name + " !" : "Bonjour !";
+    $("profileName").textContent = name || "Utilisateur";
+    $("profileRole").textContent = prefs.role || "";
+    $("avatar").textContent = (name || "U").charAt(0).toUpperCase();
+}
+$("themeLight").addEventListener("click", () => { prefs.theme = "light"; savePrefs(); applyTheme(); });
+$("themeDark").addEventListener("click", () => { prefs.theme = "dark"; savePrefs(); applyTheme(); });
+
+/* =========================================================
+   Navigation
+   ========================================================= */
+function showView(name) {
+    const target = name === "analyze" ? "home" : name;
+    document.querySelectorAll(".view").forEach(v => { v.hidden = v.id !== "view-" + target; });
+    document.querySelectorAll("[data-view]").forEach(b => {
+        if (b.dataset.view === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    if (name === "analyze") {
+        $("formCard").scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => $("url").focus({ preventScroll: true }), 350);
+    } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    if (target === "history") renderHistory();
+    if (target === "reports") renderReports();
+}
+document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => showView(b.dataset.goto)));
+
+/* =========================================================
+   Tabs and inputs
+   ========================================================= */
+const TABS = { url: "panel-url", shot: "panel-shot", html: "panel-html" };
+function selectTab(key) {
+    for (const k in TABS) {
+        $("tab-" + k).setAttribute("aria-selected", String(k === key));
+        $(TABS[k]).hidden = k !== key;
+    }
+}
+for (const k in TABS) $("tab-" + k).addEventListener("click", () => selectTab(k));
+
+document.querySelectorAll("[data-example]").forEach(b => b.addEventListener("click", () => {
+    $("url").value = b.dataset.example; updateInputs(); $("url").focus();
+}));
+
+function setFile(file) {
+    if (state.previewUrl) { URL.revokeObjectURL(state.previewUrl); state.previewUrl = null; }
+    state.file = null;
+    if (file) {
+        if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { showNotice("La capture doit être une image PNG, JPG ou WebP."); }
+        else if (file.size > MAX_IMAGE_BYTES) { showNotice("La capture dépasse 8 Mo."); }
+        else { state.file = file; state.previewUrl = URL.createObjectURL(file); hideNotice(); }
+    }
+    $("dropPreview").hidden = !state.file;
+    $("dropEmpty").hidden = !!state.file;
+    $("shotMeta").hidden = !state.file;
+    if (state.file) {
+        $("dropPreview").src = state.previewUrl;
+        $("shotName").textContent = (state.file.name || "capture.png") + " · " + (state.file.size / 1024).toFixed(0) + " Ko";
+    } else {
+        $("dropPreview").removeAttribute("src");
+        $("shot").value = "";
+    }
+    updateInputs();
+}
+$("shot").addEventListener("change", (e) => setFile(e.target.files[0] || null));
+$("shotRemove").addEventListener("click", () => setFile(null));
+const drop = $("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) setFile(f); });
+document.addEventListener("paste", (e) => {
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    for (const it of items) {
+        if (it.kind === "file" && /^image\//.test(it.type)) {
+            const f = it.getAsFile();
+            if (f) {
+                const named = new File([f], "capture_collee." + (it.type.split("/")[1] || "png"), { type: f.type });
+                setFile(named); selectTab("shot"); toast("Capture d'écran collée"); e.preventDefault();
+            }
+            return;
+        }
+    }
+});
+
+$("content").addEventListener("input", updateInputs);
+$("contentClear").addEventListener("click", () => { $("content").value = ""; updateInputs(); });
+$("contentFile").addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > MAX_FIELD_BYTES) { showNotice("Le fichier dépasse environ 1 Mo."); return; }
+    $("content").value = await f.text(); e.target.value = ""; updateInputs();
+});
+$("url").addEventListener("input", updateInputs);
+
+function currentMode() {
+    const img = !!state.file, txt = !!$("content").value.trim();
+    return img && txt ? "full_multimodal" : img ? "url_image" : txt ? "url_text" : "url_only";
+}
+function thresholdFor(mode) {
+    const f = state.metrics && state.metrics.fusion;
+    if (!f) return null;
+    return (f.thresholds_by_mode && num(f.thresholds_by_mode[mode])) ? f.thresholds_by_mode[mode] : f.threshold;
+}
+function updateInputs() {
+    const content = $("content").value;
+    $("contentInfo").textContent = content.length.toLocaleString("fr-FR") + " caractère" + (content.length > 1 ? "s" : "") +
+        (content.trim() ? (looksLikeHtml(content) ? " · HTML détecté" : " · texte brut") : "");
+    $("tickUrl").hidden = !/^https?:\/\/[^\/\s]/i.test($("url").value.trim());
+    $("tickShot").hidden = !state.file;
+    $("tickHtml").hidden = !content.trim();
+
+    const mode = currentMode();
+    const n = { url_only: 2, url_image: 3, url_text: 3, full_multimodal: 4 }[mode];
+    const hint = $("modeHint"); hint.replaceChildren();
+    hint.append(icon("layers", "ic-sm"), el("span", null, "Mode : "), el("span", "chip accent", MODE_FR[mode]),
+        el("span", null, n + " modèles exécutés"));
+    const thr = thresholdFor(mode);
+    if (num(thr)) hint.append(el("span", "chip", "Seuil " + pct(thr, 0)));
+    if (mode === "url_only") hint.append(el("span", null, "· ajoutez une capture ou le contenu pour une décision plus fiable."));
+    if (mode === "full_multimodal") hint.append(el("span", "chip warn", "seuil non validé"));
+}
+
+function showNotice(msg) { const n = $("notice"); n.replaceChildren(icon("alert", "ic-sm"), el("span", null, msg)); n.hidden = false; }
+function hideNotice() { $("notice").hidden = true; }
+
+/* =========================================================
+   Analysis
+   ========================================================= */
+$("analyzeForm").addEventListener("submit", (e) => { e.preventDefault(); analyze(); });
+
+async function analyze() {
+    if (state.busy) return;
+    hideNotice();
+    const url = $("url").value.trim();
+    const content = $("content").value.trim();
+    if (!url) { selectTab("url"); showNotice("Saisissez l'URL du site à analyser."); $("url").focus(); return; }
+    if (!/^https?:\/\/[^\/\s]/i.test(url)) { selectTab("url"); showNotice("L'URL doit commencer par http:// ou https:// et contenir un nom de domaine."); $("url").focus(); return; }
+    const isHtml = looksLikeHtml(content);
+    if (content && (content.length > (isHtml ? MAX_HTML_CHARS : MAX_TEXT_CHARS) || new Blob([content]).size > MAX_FIELD_BYTES)) {
+        selectTab("html"); showNotice("Le contenu est trop volumineux (environ 1 Mo maximum). Collez seulement le texte visible."); return;
+    }
+
+    const form = new FormData();
+    form.append("url", url);
+    if (content) form.append(isHtml ? "html" : "web_text", content);
+    if (state.file) form.append("screenshot", state.file, state.file.name || "capture.png");
+
+    setBusy(true);
+    const t0 = performance.now();
+    try {
+        const res = await fetch(apiUrl("/predict/final"), { method: "POST", body: form });
+        let data = null; try { data = await res.json(); } catch (e) { /* not JSON */ }
+        if (!res.ok) {
+            let d = data && data.detail;
+            if (Array.isArray(d)) d = d.map(x => x.msg).join(" ; ");
+            throw new Error(d || ("L'API a répondu avec le code HTTP " + res.status + "."));
+        }
+        if (!data || !num(data.score)) throw new Error("La réponse de l'API a un format inattendu.");
+        const item = {
+            id: Date.now(), time: Date.now(), url, data,
+            ms: performance.now() - t0,
+            inputs: { image: !!state.file, imageName: state.file ? state.file.name : null, text: !!content }
+        };
+        addHistory(item);
+        renderResult(item);
+        refreshHealth();
+    } catch (err) {
+        showNotice(err instanceof TypeError
+            ? "Impossible de joindre l'API. Démarrez le conteneur Docker puis ouvrez http://127.0.0.1:8001."
+            : err.message);
+    } finally {
+        setBusy(false);
+    }
+}
+function setBusy(b) {
+    state.busy = b;
+    $("analyzeBtn").disabled = b;
+    $("analyzeLabel").textContent = b ? "Analyse…" : "Analyser";
+    $("progress").hidden = !b;
+}
+
+/* =========================================================
+   Result rendering
+   ========================================================= */
+function gauge(score, threshold, tone) {
+    const wrap = el("div", "gauge");
+    const r = 62, c = 2 * Math.PI * r;
+    const svg = svgEl("svg", { viewBox: "0 0 150 150" });
+    svg.append(svgEl("circle", { cx: 75, cy: 75, r, fill: "none", stroke: "var(--surface-3)", "stroke-width": 12 }));
+    const col = tone === "bad" ? "var(--bad)" : "var(--ok)";
+    const arc = svgEl("circle", { cx: 75, cy: 75, r, fill: "none", stroke: col, "stroke-width": 12, "stroke-linecap": "round",
+        "stroke-dasharray": c, "stroke-dashoffset": c });
+    arc.style.transition = "stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)";
+    svg.append(arc);
+    if (num(threshold)) {
+        const a = threshold * 2 * Math.PI;
+        svg.append(svgEl("line", { x1: 75 + (r - 10) * Math.cos(a), y1: 75 + (r - 10) * Math.sin(a), x2: 75 + (r + 10) * Math.cos(a), y2: 75 + (r + 10) * Math.sin(a),
+            stroke: "var(--text)", "stroke-width": 3, "stroke-linecap": "round", opacity: .6 }));
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute("stroke-dashoffset", c * (1 - clamp01(score)))));
+    const v = el("div", "val"); const inner = el("div");
+    inner.append(el("b", null, pct(score, 0)), el("small", null, "score de phishing"));
+    v.append(inner); wrap.append(svg, v);
+    return wrap;
+}
+
+function meter(key, score, threshold, weight) {
+    const m = MODELS[key];
+    const box = el("div", "meter" + (num(score) ? "" : " missing"));
+    const lbl = el("div", "lbl");
+    const left = el("span"); left.append(document.createTextNode(m.name + " "), el("em", null, m.algo));
+    lbl.append(left, el("strong", null, num(score) ? pct(score) : "non fourni"));
+    const bar = el("div", "bar");
+    const fill = el("span"); fill.style.width = "0%"; fill.style.background = m.color;
+    bar.append(fill);
+    if (num(score) && num(threshold)) { const t = el("i"); t.style.left = (clamp01(threshold) * 100) + "%"; t.title = "Seuil"; bar.append(t); }
+    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = (num(score) ? clamp01(score) * 100 : 0) + "%"; }));
+    box.append(lbl, bar);
+    if (num(weight)) box.title = "Poids effectif dans le score final : " + pct(weight, 0);
+    return box;
+}
+
+function sectionTitle(ic, text) { const t = el("div", "section-title"); t.append(icon(ic), el("span", null, text)); return t; }
+
+function renderResult(item) {
+    state.current = item;
+    const d = item.data;
+    const phishing = d.prediction === 1;
+    const tone = phishing ? "bad" : "ok";
+    const card = $("resultCard");
+    card.replaceChildren();
+    card.hidden = false;
+    card.classList.remove("fade-in"); void card.offsetWidth; card.classList.add("fade-in");
+
+    const ph = el("div", "print-head");
+    ph.append(el("h2", null, "PhishGuard AI · Rapport d'analyse"), el("div", null, new Date(item.time).toLocaleString("fr-FR")));
+    card.append(ph);
+
+    const head = el("div", "card-head");
+    const hi = el("div", "head-icon"); hi.append(icon(phishing ? "shield-alert" : "shield-check"));
+    const ht = el("div"); ht.append(el("h2", null, "Résultat de l'analyse"), el("p", null, new Date(item.time).toLocaleString("fr-FR") + " · " + fmtMs(item.ms)));
+    head.append(hi, ht);
+    card.append(head);
+
+    // Verdict
+    const v = el("div", "verdict"); v.dataset.tone = tone;
+    v.append(gauge(d.score, d.threshold, tone));
+    const vt = el("div");
+    vt.append(el("h3", null, phishing ? "Phishing probable" : "Site probablement légitime"));
+    vt.append(el("div", "url-line", item.url));
+    const chips = el("div", "chips");
+    const c1 = el("span", "chip " + (phishing ? "bad" : "ok")); c1.append(icon(phishing ? "alert" : "check", "ic-sm"), document.createTextNode(phishing ? "Phishing" : "Légitime"));
+    chips.append(c1,
+        el("span", "chip accent", MODE_FR[d.analysis_mode] || d.analysis_mode),
+        el("span", "chip", "Seuil " + pct(d.threshold, 0)),
+        el("span", "chip", (d.models_used || 0) + " / 4 modèles"));
+    chips.append(el("span", "chip " + (d.fusion_status === "validation_fitted" ? "ok" : "warn"),
+        d.fusion_status === "validation_fitted" ? "Calibré sur validation" : "Non validé"));
+    vt.append(chips);
+    const margin = d.score - d.threshold;
+    let explain = "Le score de " + pct(d.score) + " est " + (margin >= 0 ? "au-dessus" : "en dessous") + " du seuil de " + pct(d.threshold) + " fixé pour ce mode.";
+    if (Math.abs(margin) <= 0.05) explain += " Résultat proche du seuil : à vérifier manuellement.";
+    if (d.reputation && d.reputation.score_adjusted && num(d.model_score)) explain += " Score brut des modèles : " + pct(d.model_score) + ", ajusté par la couche de réputation.";
+    vt.append(el("p", "explain", explain));
+    v.append(vt);
+    card.append(v);
+
+    // Branches
+    const s = d.scores || {}, b = d.branch_scores || {}, ew = d.effective_weights || {};
+    card.append(sectionTitle("database", "Analyse par branche"));
+    const br = el("div", "branches");
+    [["Branche Zenodo", b.zenodo, ["p_url_zenodo", "p_image"]], ["Branche Phish360", b.phish360, ["p_url_phish360", "p_html"]]].forEach(([name, bs, keys]) => {
+        const box = el("div", "branch-res");
+        const h = el("header"); h.append(el("h4", null, name), el("b", null, pct(bs)));
+        box.append(h);
+        keys.forEach(k => box.append(meter(k, s[k], d.threshold, ew[k])));
+        br.append(box);
+    });
+    card.append(br);
+
+    // Effective weights
+    const wKeys = Object.keys(MODELS).filter(k => num(ew[k]) && ew[k] > 0);
+    if (wKeys.length) {
+        card.append(sectionTitle("fusion", "Contribution de chaque modèle au score final"));
+        const bar = el("div", "weights"); const leg = el("div", "weights-legend");
+        wKeys.forEach(k => {
+            const seg = el("span"); seg.style.width = (ew[k] * 100) + "%"; seg.style.background = MODELS[k].color;
+            seg.title = MODELS[k].name + " : " + pct(ew[k], 0); bar.append(seg);
+            const l = el("span"); const i = el("i"); i.style.background = MODELS[k].color;
+            l.append(i, document.createTextNode(MODELS[k].name + " " + pct(ew[k], 0))); leg.append(l);
+        });
+        card.append(bar, leg);
+    }
+
+    // Reputation
+    const rep = d.reputation;
+    const repTexts = new Set();
+    if (rep) {
+        card.append(sectionTitle("globe", "Réputation du domaine et indicateurs"));
+        const g = el("div", "rep-grid");
+        const facts = el("dl", "rep-facts");
+        facts.append(el("dt", null, "Hôte"), el("dd", null, rep.host || "–"), el("dt", null, "Domaine enregistrable"), el("dd", null, rep.registrable_domain || "–"));
+        const fc = el("div", "chips");
+        if (rep.trusted_domain) fc.append(el("span", "chip ok", "Domaine connu"));
+        if (rep.user_content_host) fc.append(el("span", "chip warn", "Hébergement public"));
+        if (rep.url_shortener) fc.append(el("span", "chip warn", "Lien raccourci"));
+        if (!rep.trusted_domain && !rep.user_content_host && !rep.url_shortener) fc.append(el("span", "chip", "Domaine inconnu"));
+        facts.append(fc);
+        const list = el("ul", "indicators");
+        const add = (arr, cls, ic) => (arr || []).forEach(t => { repTexts.add(t); const li = el("li", cls); li.append(icon(ic, "ic-sm"), el("span", null, t)); list.append(li); });
+        add(rep.rules_applied, "rule", "fusion");
+        add(rep.strong_indicators, "strong", "alert");
+        add(rep.medium_indicators, "medium", "alert");
+        add(rep.info_indicators, "info", "info");
+        if (!list.children.length) { const li = el("li", "info"); li.append(icon("check", "ic-sm"), el("span", null, "Aucun indicateur particulier détecté dans l'URL.")); list.append(li); }
+        g.append(facts, list);
+        card.append(g);
+    }
+
+    // Technical notes
+    const notes = (d.warnings || []).filter(w => !repTexts.has(w));
+    if (notes.length) {
+        const det = el("details", "notes");
+        const sm = el("summary"); sm.append(icon("info", "ic-sm"), document.createTextNode("Notes techniques de l'API (" + notes.length + ")"));
+        const ul = el("ul"); notes.forEach(n => ul.append(el("li", null, n)));
+        det.append(sm, ul); card.append(det);
+    }
+
+    // Actions
+    const act = el("div", "result-actions no-print");
+    const bPrint = el("button", "btn sm"); bPrint.append(icon("printer", "ic-sm"), document.createTextNode("Exporter le rapport (PDF)"));
+    bPrint.addEventListener("click", () => { document.querySelectorAll("details.notes").forEach(x => x.open = true); window.print(); });
+    const bJson = el("button", "btn sm"); bJson.append(icon("copy", "ic-sm"), document.createTextNode("Copier le JSON"));
+    bJson.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(JSON.stringify(item, null, 2)); toast("JSON copié dans le presse-papiers"); }
+        catch (e) { download("phishguard_analyse.json", JSON.stringify(item, null, 2), "application/json"); }
+    });
+    const bNew = el("button", "btn sm ghost"); bNew.append(icon("refresh", "ic-sm"), document.createTextNode("Nouvelle analyse"));
+    bNew.addEventListener("click", () => {
+        $("url").value = ""; $("content").value = ""; setFile(null); card.hidden = true; selectTab("url");
+        $("formCard").scrollIntoView({ behavior: "smooth" }); $("url").focus({ preventScroll: true });
+    });
+    act.append(bPrint, bJson, bNew);
+    card.append(act);
+    card.append(el("p", "disclaimer", d.disclaimer || "Prototype de recherche."));
+
+    if (!$("view-home").hidden) card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* =========================================================
+   History, KPIs, chart, recent list
+   ========================================================= */
+function loadHistory() {
+    try {
+        const list = JSON.parse(store.get(KEY_HISTORY, "[]"));
+        return Array.isArray(list) ? list.filter(i => i && typeof i.url === "string" && i.data && num(i.data.score)) : [];
+    } catch (e) { return []; }
+}
+function addHistory(item) {
+    const list = loadHistory(); list.unshift(item);
+    store.set(KEY_HISTORY, JSON.stringify(list.slice(0, HISTORY_LIMIT)));
+    renderDashboard();
+}
+function isPhish(i) { return i.data.prediction === 1 || (i.data.prediction === undefined && i.data.score >= i.data.threshold); }
+
+function lastDays(n) {
+    const days = [];
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    for (let k = n - 1; k >= 0; k--) { const d = new Date(today); d.setDate(d.getDate() - k); days.push(d); }
+    return days;
+}
+function dayBuckets(list, n) {
+    const days = lastDays(n);
+    return days.map(d => {
+        const start = d.getTime(), end = start + 86400000;
+        const items = list.filter(i => i.time >= start && i.time < end);
+        const times = items.map(i => i.ms).filter(num);
+        return { date: d, total: items.length, phish: items.filter(isPhish).length, legit: items.filter(i => !isPhish(i)).length,
+            avgMs: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null };
+    });
+}
+function sparkline(svg, values, color) {
+    svg.replaceChildren();
+    const vals = values.map(v => num(v) ? v : 0);
+    const max = Math.max(1, ...vals);
+    const pts = vals.map((v, i) => [i * (100 / (vals.length - 1)), 27 - (v / max) * 22]);
+    const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    svg.append(svgEl("path", { d: line + " L100 30 L0 30 Z", fill: color, opacity: .18 }));
+    svg.append(svgEl("path", { d: line, fill: "none", stroke: color, "stroke-width": 2, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" }));
+}
+function smoothPath(pts) {
+    if (pts.length < 2) return "";
+    let d = "M" + pts[0][0] + " " + pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], cx = (x0 + x1) / 2;
+        d += " C" + cx + " " + y0 + " " + cx + " " + y1 + " " + x1 + " " + y1;
+    }
+    return d;
+}
+function renderChart(buckets) {
+    const box = $("chart"); box.replaceChildren();
+    if (!buckets.some(b => b.total)) { box.append(el("div", "empty", "Aucune analyse sur les 7 derniers jours.\nLancez une première analyse pour voir la courbe.")); return; }
+    const W = 520, H = 210, L = 34, R = 12, T = 12, B = 30;
+    const max = Math.max(2, ...buckets.map(b => Math.max(b.legit, b.phish)));
+    const step = Math.ceil(max / 4), top = step * 4;
+    const x = (i) => L + i * ((W - L - R) / (buckets.length - 1));
+    const y = (v) => T + (1 - v / top) * (H - T - B);
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Analyses par jour sur 7 jours" });
+    const defs = svgEl("defs", {});
+    [["gl", "#60a5fa"], ["gp", "#c084fc"]].forEach(([id, c]) => {
+        const g = svgEl("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+        g.append(svgEl("stop", { offset: 0, "stop-color": c, "stop-opacity": .35 }), svgEl("stop", { offset: 1, "stop-color": c, "stop-opacity": 0 }));
+        defs.append(g);
+    });
+    svg.append(defs);
+    for (let k = 0; k <= 4; k++) {
+        const v = step * k;
+        svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "rgba(255,255,255,.08)" }));
+        const t = svgEl("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#aaa4d8" }); t.textContent = v; svg.append(t);
+    }
+    buckets.forEach((b, i) => {
+        const t = svgEl("text", { x: x(i), y: H - 8, "text-anchor": "middle", "font-size": 11.5, fill: "#cfc9f5" });
+        t.textContent = b.date.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+        svg.append(t);
+    });
+    [["legit", "#60a5fa", "gl"], ["phish", "#c084fc", "gp"]].forEach(([k, c, g]) => {
+        const pts = buckets.map((b, i) => [x(i), y(b[k])]);
+        const p = smoothPath(pts);
+        svg.append(svgEl("path", { d: p + ` L${x(buckets.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`, fill: `url(#${g})` }));
+        svg.append(svgEl("path", { d: p, fill: "none", stroke: c, "stroke-width": 2.6, "stroke-linecap": "round" }));
+        pts.forEach(([px, py], i) => {
+            const dot = svgEl("circle", { cx: px, cy: py, r: i === pts.length - 1 ? 5.5 : 4, fill: c, stroke: "#120f35", "stroke-width": 2 });
+            const tt = svgEl("title", {}); tt.textContent = buckets[i].date.toLocaleDateString("fr-FR") + " · " + (k === "legit" ? "légitimes" : "phishing") + " : " + buckets[i][k];
+            dot.append(tt); svg.append(dot);
+        });
+    });
+    box.append(svg);
+}
+function modalityIcon(i) { return i.inputs && i.inputs.image ? "image" : i.inputs && i.inputs.text ? "file" : (i.data.scores && num(i.data.scores.p_image) ? "image" : i.data.scores && num(i.data.scores.p_html) ? "file" : "link"); }
+
+function renderDashboard() {
+    const list = loadHistory();
+    const phish = list.filter(isPhish).length;
+    const times = list.map(i => i.ms).filter(num);
+    $("kTotal").textContent = list.length.toLocaleString("fr-FR");
+    $("kPhish").textContent = phish.toLocaleString("fr-FR");
+    $("kPhishLbl").textContent = "Phishing détectés" + (list.length ? " · " + Math.round(100 * phish / list.length) + " %" : "");
+    $("kTime").textContent = times.length ? fmtMs(times.slice(0, 50).reduce((a, b) => a + b, 0) / Math.min(50, times.length)) : "–";
+    $("navHistoryCount").textContent = list.length;
+
+    const buckets = dayBuckets(list, 7);
+    sparkline($("sTotal"), buckets.map(b => b.total), "#a99bff");
+    sparkline($("sPhish"), buckets.map(b => b.phish), "#fb7185");
+    sparkline($("sTime"), buckets.map(b => b.avgMs), "#34d399");
+    renderChart(buckets);
+
+    const ul = $("recentList"); ul.replaceChildren();
+    if (!list.length) { ul.append(el("li", "empty-state", "Vos analyses apparaîtront ici.")); return; }
+    list.slice(0, 5).forEach(i => {
+        const li = el("li"); const b = el("button");
+        const ic = el("span", "r-ic"); ic.append(icon(modalityIcon(i), "ic-sm"));
+        const u = el("span", "r-url", hostOf(i.url)); u.title = i.url;
+        const p = isPhish(i);
+        b.append(ic, u, el("span", "chip " + (p ? "bad" : "ok"), p ? "Phishing" : "Légitime"), el("span", "r-time", relTime(i.time)));
+        b.addEventListener("click", () => openItem(i));
+        li.append(b); ul.append(li);
+    });
+}
+function openItem(i) {
+    showView("home");
+    $("url").value = i.url; updateInputs();
+    renderResult(i);
+}
+
+function renderHistory() {
+    const q = $("histSearch").value.trim().toLowerCase();
+    const list = loadHistory().filter(i =>
+        (state.filter === "all" || String(isPhish(i) ? 1 : 0) === state.filter) &&
+        (!q || i.url.toLowerCase().includes(q)));
+    const body = $("histBody"); body.replaceChildren();
+    list.forEach(i => {
+        const tr = el("tr", "click"); const p = isPhish(i);
+        const tdU = el("td", "url-cell", i.url); tdU.title = i.url;
+        const tdV = el("td"); tdV.append(el("span", "chip " + (p ? "bad" : "ok"), p ? "Phishing" : "Légitime"));
+        tr.append(el("td", null, new Date(i.time).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })), tdU, tdV,
+            el("td", "num", pct(i.data.score)), el("td", "num", pct(i.data.threshold, 0)),
+            el("td", null, MODE_FR[i.data.analysis_mode] || i.data.analysis_mode || "–"), el("td", "num", fmtMs(i.ms)));
+        tr.addEventListener("click", () => openItem(i));
+        body.append(tr);
+    });
+    $("histEmpty").hidden = list.length > 0;
+}
+$("histSearch").addEventListener("input", renderHistory);
+document.querySelectorAll("#histFilter button").forEach(b => b.addEventListener("click", () => {
+    state.filter = b.dataset.f;
+    document.querySelectorAll("#histFilter button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderHistory();
+}));
+$("exportJson").addEventListener("click", () => download("phishguard_historique.json", JSON.stringify(loadHistory(), null, 2), "application/json"));
+$("exportCsv").addEventListener("click", () => {
+    const cols = ["date", "url", "verdict", "score", "threshold", "model_score", "mode", "p_url_zenodo", "p_image", "p_url_phish360", "p_html", "duration_ms"];
+    const esc = (v) => { const s = v === null || v === undefined ? "" : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const rows = loadHistory().map(i => { const s = i.data.scores || {}; return [new Date(i.time).toISOString(), i.url, isPhish(i) ? "phishing" : "legitimate",
+        i.data.score, i.data.threshold, i.data.model_score, i.data.analysis_mode, s.p_url_zenodo, s.p_image, s.p_url_phish360, s.p_html, num(i.ms) ? Math.round(i.ms) : ""].map(esc).join(","); });
+    download("phishguard_historique.csv", "﻿" + [cols.join(",")].concat(rows).join("\n"), "text/csv");
+});
+$("clearHistory").addEventListener("click", () => {
+    if (!confirm("Effacer tout l'historique des analyses de ce navigateur ?")) return;
+    store.remove(KEY_HISTORY); renderHistory(); renderDashboard(); toast("Historique effacé");
+});
+
+/* =========================================================
+   API health and notifications
+   ========================================================= */
+async function refreshHealth() {
+    try {
+        const res = await fetch(apiUrl("/health"), { cache: "no-store" });
+        state.health = await res.json();
+    } catch (e) { state.health = null; }
+    renderHealth();
+}
+function renderHealth() {
+    const h = state.health;
+    const dot = $("apiDot");
+    const notes = [];
+    if (!h) {
+        dot.className = "dot bad"; $("apiStatus").textContent = "API injoignable"; $("apiSub").textContent = "Démarrez le conteneur Docker.";
+        notes.push({ t: "bad", m: "L'API ne répond pas à l'adresse " + (apiBase || location.origin) + "." });
+    } else {
+        const models = h.models || {}; const n = Object.values(models).filter(Boolean).length;
+        dot.className = "dot " + (h.status === "ready" ? "ok" : "warn");
+        $("apiStatus").textContent = "API en ligne · " + n + "/4 modèles";
+        $("apiSub").textContent = h.fusion_status === "validation_fitted" ? "Fusion calibrée sur validation" : "Fusion non validée";
+        Object.entries(h.model_errors || {}).forEach(([k, v]) => notes.push({ t: "bad", m: k + " : " + v }));
+        (h.notes || []).forEach(m => notes.push({ t: "warn", m }));
+        document.querySelectorAll("[data-model]").forEach(li => li.classList.toggle("off", !models[li.dataset.model]));
+    }
+    const list = $("bellList"); list.replaceChildren();
+    if (!notes.length) { const li = el("li"); li.append(icon("check", "ic-sm"), el("span", null, "Tous les modèles sont chargés. Aucune alerte.")); list.append(li); }
+    notes.forEach(n => { const li = el("li"); li.append(icon(n.t === "bad" ? "alert" : "info", "ic-sm"), el("span", null, n.m)); list.append(li); });
+    $("bellCount").hidden = !notes.length; $("bellCount").textContent = notes.length;
+}
+$("bellBtn").addEventListener("click", (e) => {
+    e.stopPropagation(); const p = $("bellPop"); p.hidden = !p.hidden; $("bellBtn").setAttribute("aria-expanded", String(!p.hidden));
+});
+document.addEventListener("click", (e) => { if (!$("bellPop").hidden && !$("bellPop").contains(e.target)) { $("bellPop").hidden = true; $("bellBtn").setAttribute("aria-expanded", "false"); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("bellPop").hidden = true; });
+
+/* =========================================================
+   Metrics (engine card + reports)
+   ========================================================= */
+async function loadMetrics() {
+    try {
+        const res = await fetch(apiUrl("/metrics"), { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        state.metrics = await res.json();
+    } catch (e) { state.metrics = null; }
+    renderEngine(); updateInputs();
+    if (!$("view-reports").hidden) renderReports();
+}
+function bestMetrics(mode) {
+    const t = state.metrics && state.metrics.fusion_test && state.metrics.fusion_test[mode];
+    return t ? (t["fitted+reputation"] || t.fitted) : null;
+}
+function renderEngine() {
+    const f = state.metrics && state.metrics.fusion;
+    if (f && f.weights) {
+        $("weightsChip").textContent = "a " + dec(f.weights.a) + " · b " + dec(f.weights.b) + " · α " + dec(f.weights.alpha);
+        const ok = f.status === "validation_fitted";
+        $("fusionChip").className = "chip " + (ok ? "ok" : "warn");
+        $("fusionChip").replaceChildren(icon("fusion", "ic-sm"), document.createTextNode(ok ? "Fusion calibrée" : "Fusion adaptative"));
+    }
+    const row = $("perfRow"); row.replaceChildren();
+    ["url_only", "url_image", "url_text"].forEach(m => {
+        const met = bestMetrics(m);
+        const p = el("div", "perf");
+        p.append(el("b", null, met ? pct(met.accuracy, 1) : "–"), el("span", null, "Exactitude test · " + MODE_FR[m]));
+        row.append(p);
+    });
+    const ip = el("div", "perf");
+    const img = state.metrics && state.metrics.models && state.metrics.models.zenodo_image;
+    ip.append(el("b", null, img && img.test_metrics ? dec(img.test_metrics.roc_auc, 3) : "–"), el("span", null, "AUC test · capture seule"));
+    row.append(ip);
+}
+
+function renderReports() {
+    const m = state.metrics;
+    const mt = $("modeTable"); mt.replaceChildren();
+    if (!m || !m.fusion_test) {
+        const tb = el("tbody"); const tr = el("tr"); const td = el("td", null, "Métriques indisponibles : lancez fit_fusion.py puis actualisez."); tr.append(td); tb.append(tr); mt.append(tb);
+    } else {
+        const thead = el("thead"); const hr = el("tr");
+        ["Mode", "Configuration", "Exactitude", "Précision", "Rappel", "F1", "ROC-AUC", "Échantillons"].forEach((h, i) => hr.append(el("th", i > 1 ? "num" : null, h)));
+        thead.append(hr); mt.append(thead);
+        const tb = el("tbody");
+        const labels = { "default_0.5": "Initiale (0,5)", "fitted+reputation": "Calibrée + réputation" };
+        Object.entries(m.fusion_test).forEach(([mode, rows]) => {
+            ["default_0.5", "fitted+reputation"].forEach((cfg, k) => {
+                const r = rows[cfg]; if (!r) return;
+                const other = rows[k ? "default_0.5" : "fitted+reputation"] || {};
+                const tr = el("tr");
+                tr.append(el("td", null, k ? "" : (MODE_FR[mode] || mode)), el("td", null, labels[cfg]));
+                ["accuracy", "precision", "recall", "f1", "roc_auc"].forEach(key => {
+                    const td = el("td", "num", pct(r[key]));
+                    if (k && num(other[key]) && r[key] > other[key] + 1e-9) td.classList.add("best");
+                    tr.append(td);
+                });
+                tr.append(el("td", "num", (r.samples || 0).toLocaleString("fr-FR")));
+                tb.append(tr);
+            });
+        });
+        mt.append(tb);
+    }
+    $("modeNote").textContent = m && m.fusion ? ("Seuils choisis pour au plus 5 % de faux positifs sur la validation. " +
+        "URL seule : URL Zenodo + Phish360 (chaque jeu compte autant) ; URL + capture : paires Zenodo ; URL + contenu : Phish360.") : "";
+
+    // Models
+    const mc = $("modelCards"); mc.replaceChildren();
+    const defs = [
+        ["zenodo_url", "Zenodo", "URL (domaine)", "GBT Spark sur 12 traits lexicaux du domaine (scheme://hôte)."],
+        ["zenodo_image", "Zenodo", "Capture d'écran", "MobileNetV3-Small pré-entraîné ImageNet, tête fine-tunée."],
+        ["phish360_url", "Phish360", "URL (lexical)", "GBT Spark sur 10 traits lexicaux de l'URL complète."],
+        ["phish360_html", "Phish360", "Contenu de la page", "TF-IDF (65 536 traits) + régression logistique."]
+    ];
+    defs.forEach(([key, tag, name, desc]) => {
+        const data = m && m.models && m.models[key];
+        const t = data && data.test_metrics;
+        const card = el("div", "model-card");
+        card.append(el("div", "tag", tag), el("h4", null, name), el("p", null, desc));
+        const kv = el("dl", "kv");
+        [["Exactitude", t && t.accuracy], ["Précision", t && t.precision], ["Rappel", t && t.recall], ["F1", t && t.f1], ["ROC-AUC", t && t.roc_auc]].forEach(([k, v]) => {
+            kv.append(el("dt", null, k), el("dd", null, num(v) ? pct(v) : "–"));
+        });
+        card.append(kv);
+        mc.append(card);
+    });
+
+    // Fusion parameters
+    const f = m && m.fusion; const kv = $("fusionKv"); kv.replaceChildren();
+    if (f) {
+        $("fusionStatusText").textContent = f.status === "validation_fitted" ? "Calibrés sur les jeux de validation (fit_fusion.py)." : "Valeurs de démonstration, non validées.";
+        const rows = [["a (URL domaine / capture)", dec(f.weights.a)], ["b (URL lexical / contenu)", dec(f.weights.b)], ["α (Zenodo / Phish360)", dec(f.weights.alpha)]];
+        Object.entries(f.thresholds_by_mode || { url_only: f.threshold }).forEach(([mode, v]) => rows.push(["Seuil · " + (MODE_FR[mode] || mode), pct(v, 0)]));
+        rows.push(["Version", f.version || "–"]);
+        rows.forEach(([k, v]) => kv.append(el("dt", null, k), el("dd", null, v)));
+    }
+
+    // Sanity check
+    const st = $("sanityTable"); st.replaceChildren();
+    const san = m && m.sanity_url_only;
+    if (san && san.length) {
+        const th = el("thead"); const hr = el("tr");
+        ["URL", "Attendu", "Score", "Résultat"].forEach((h, i) => hr.append(el("th", i === 2 ? "num" : null, h)));
+        th.append(hr); st.append(th);
+        const tb = el("tbody");
+        san.forEach(r => {
+            const tr = el("tr"); const tdU = el("td", "url-cell", r.url); tdU.title = r.url;
+            const tdE = el("td"); tdE.append(el("span", "chip " + (r.expected ? "bad" : "ok"), r.expected ? "Phishing" : "Légitime"));
+            const tdR = el("td"); tdR.append(el("span", "chip " + (r.ok ? "ok" : "warn"), r.ok ? "Correct" : "Erreur (modèles seuls)"));
+            tr.append(tdU, tdE, el("td", "num", pct(r.score)), tdR); tb.append(tr);
+        });
+        st.append(tb);
+    }
+}
+$("reloadMetrics").addEventListener("click", () => { loadMetrics(); refreshHealth(); toast("Métriques actualisées"); });
+
+/* =========================================================
+   Settings
+   ========================================================= */
+function fillSettings() {
+    $("prefName").value = prefs.name || ""; $("prefRole").value = prefs.role || "";
+    $("apiInput").value = store.get(KEY_API, "") || "";
+}
+document.querySelectorAll("#prefTheme button").forEach(b => b.addEventListener("click", () => { prefs.theme = b.dataset.t; savePrefs(); applyTheme(); }));
+$("prefsForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    prefs.name = $("prefName").value.trim(); prefs.role = $("prefRole").value.trim();
+    savePrefs(); applyProfile(); $("prefsSaved").hidden = false; setTimeout(() => $("prefsSaved").hidden = true, 2000);
+});
+$("apiForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = $("apiInput").value.trim().replace(/\/+$/, "");
+    if (v) store.set(KEY_API, v); else store.remove(KEY_API);
+    apiBase = v || defaultApiBase();
+    await refreshHealth(); await loadMetrics();
+    const s = $("apiSaved"); s.hidden = false; s.textContent = state.health ? "Connecté ✓" : "API injoignable";
+    s.style.color = state.health ? "var(--ok)" : "var(--bad)";
+});
+$("clearAll").addEventListener("click", () => {
+    if (!confirm("Effacer l'historique et toutes les préférences de ce navigateur ?")) return;
+    store.remove(KEY_HISTORY); store.remove(KEY_PREFS); store.remove(KEY_API); store.remove("phishguard.weights.v1");
+    location.reload();
+});
+
+/* =========================================================
+   Start
+   ========================================================= */
+applyTheme(); applyProfile(); fillSettings(); updateInputs(); renderDashboard();
+refreshHealth(); loadMetrics();
+setInterval(refreshHealth, 30000);
+setInterval(renderDashboard, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "source": "original merged_features_final.csv",
+  "url_rows": 60000,
+  "unique_urls": 60000,
+  "screenshot_paths": 21311,
+  "available_files": 21311,
+  "match_status": {
+    "matched_exact": 16259,
+    "ambiguous_url": 2989,
+    "matched_prefix": 1918,
+    "unmatched": 143,
+    "ambiguous_images": 2
+  },
+  "image_status": {
+    "verified": 21311
+  },
+  "ambiguous": 2991,
+  "candidate_pairs": 18177,
+  "verified_pairs": 17650,
+  "conflict_rows": 580
+}

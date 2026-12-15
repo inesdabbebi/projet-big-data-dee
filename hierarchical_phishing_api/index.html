@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+<title>Hierarchical Phishing Detection</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #172033;
+    margin: 0;
+    padding: 30px 16px;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+    background: white;
+    padding: 32px;
+    border-radius: 16px;
+    box-shadow: 0 6px 30px rgba(0,0,0,0.07);
+}
+
+h1 {
+    color: #153b69;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #5b6b82;
+    margin-top: 0;
+    margin-bottom: 26px;
+    line-height: 1.5;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 20px 0 6px;
+}
+
+.hint {
+    font-weight: normal;
+    color: #6b7a90;
+    font-size: 13px;
+}
+
+input[type="text"],
+textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #c5cfdd;
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: inherit;
+}
+
+textarea {
+    min-height: 130px;
+    resize: vertical;
+}
+
+input[type="file"] {
+    width: 100%;
+    padding: 10px;
+    border: 1px dashed #c5cfdd;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+button {
+    margin-top: 24px;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #1d5fb4;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #164a8e;
+}
+
+button:disabled {
+    background: #8fa6c4;
+    cursor: wait;
+}
+
+#preview {
+    display: none;
+    max-width: 100%;
+    max-height: 220px;
+    margin-top: 10px;
+    border: 1px solid #dde4ee;
+    border-radius: 8px;
+}
+
+#mode-note {
+    margin-top: 18px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #eef4fb;
+    color: #35506f;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+#result {
+    display: none;
+    margin-top: 28px;
+    padding: 22px;
+    border-radius: 12px;
+    border: 2px solid #c5cfdd;
+}
+
+#result.phishing {
+    background: #fdf0f0;
+    border-color: #d64545;
+}
+
+#result.legitimate {
+    background: #eef9f1;
+    border-color: #2f9e57;
+}
+
+#result.error {
+    background: #fff6e8;
+    border-color: #e09a2d;
+}
+
+.verdict {
+    font-size: 26px;
+    font-weight: bold;
+    margin: 0 0 4px;
+}
+
+.phishing .verdict {
+    color: #b42323;
+}
+
+.legitimate .verdict {
+    color: #1c7a40;
+}
+
+.error .verdict {
+    color: #9a5b08;
+    font-size: 20px;
+}
+
+.meter {
+    height: 14px;
+    border-radius: 7px;
+    background: #e3e9f1;
+    margin: 14px 0 6px;
+    position: relative;
+    overflow: hidden;
+}
+
+.meter-fill {
+    height: 100%;
+    background: #1d5fb4;
+}
+
+.meter-threshold {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #172033;
+}
+
+.meter-caption {
+    font-size: 13px;
+    color: #5b6b82;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 18px;
+    font-size: 14px;
+}
+
+th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #dde4ee;
+}
+
+th {
+    color: #5b6b82;
+    font-weight: normal;
+}
+
+.warnings {
+    margin: 16px 0 0;
+    padding-left: 20px;
+    color: #7a4b00;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.disclaimer {
+    margin-top: 16px;
+    font-size: 12px;
+    color: #6b7a90;
+    line-height: 1.45;
+}
+
+.buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.buttons button {
+    margin-top: 0;
+    flex: 1;
+}
+
+.buttons button.secondary {
+    background: white;
+    color: #1d5fb4;
+    border: 2px solid #1d5fb4;
+    font-size: 14px;
+}
+
+.buttons button.secondary:hover {
+    background: #eef4fb;
+}
+
+.buttons button.secondary:disabled {
+    color: #8fa6c4;
+    border-color: #8fa6c4;
+    background: white;
+}
+
+tr.branch td {
+    font-weight: bold;
+    background: #f4f7fb;
+}
+
+tr.final td {
+    font-weight: bold;
+    background: #e9f0fa;
+}
+
+.basis {
+    font-size: 14px;
+    color: #5b6b82;
+    margin: 0 0 6px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>Hierarchical Phishing Detection</h1>
+
+<p class="subtitle">
+Two branches &mdash; Zenodo (URL + screenshot) and Phish360
+(URL + webpage text) &mdash; combined by hierarchical late fusion.
+The URL is analysed as text only. The server never visits it.
+</p>
+
+<form id="form">
+
+<label for="url">
+URL
+<span class="hint">(include http:// or https://)</span>
+</label>
+<input type="text" id="url"
+       placeholder="https://example.com/login"
+       autocomplete="off" required>
+
+<label for="content">
+Webpage text or HTML
+<span class="hint">(needed for the Phish360 branch and the final fusion)</span>
+</label>
+<textarea id="content"
+          placeholder="Paste the visible text or the HTML of the page"></textarea>
+
+<label for="screenshot">
+Screenshot
+<span class="hint">(needed for the Zenodo branch and the final fusion; PNG, JPEG or WebP, max 8 MB)</span>
+</label>
+<input type="file" id="screenshot"
+       accept="image/png,image/jpeg,image/webp">
+<img id="preview" alt="Screenshot preview">
+
+<div id="mode-note"></div>
+
+<div class="buttons">
+<button type="submit" id="submit" data-endpoint="final">Final fusion</button>
+<button type="button" class="secondary" id="btn-zenodo"
+        data-endpoint="zenodo">Zenodo branch only</button>
+<button type="button" class="secondary" id="btn-phish360"
+        data-endpoint="phish360">Phish360 branch only</button>
+</div>
+
+</form>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+const form = document.getElementById("form");
+const urlInput = document.getElementById("url");
+const contentInput = document.getElementById("content");
+const fileInput = document.getElementById("screenshot");
+const preview = document.getElementById("preview");
+const modeNote = document.getElementById("mode-note");
+const resultBox = document.getElementById("result");
+const buttons = Array.from(form.querySelectorAll("button"));
+
+const COMPONENT_NAMES = {
+    p_url_zenodo: "Zenodo URL model",
+    p_image: "Screenshot model (MobileNetV3)",
+    p_url_phish360: "Phish360 URL model",
+    p_html: "Phish360 webpage-text model"
+};
+
+function looksLikeHtml(text) {
+    return /<\s*(!doctype|html|head|body|div|p|a|span|script|form|table)\b/i.test(text);
+}
+
+function updateModeNote() {
+    const hasText = contentInput.value.trim() !== "";
+    const hasImage = fileInput.files.length > 0;
+
+    const available = [];
+
+    if (hasImage) { available.push("Zenodo branch"); }
+    if (hasText) { available.push("Phish360 branch"); }
+    if (hasText && hasImage) { available.push("final fusion"); }
+
+    modeNote.textContent = available.length === 0
+        ? "Add webpage text and/or a screenshot of the same page. " +
+          "The text enables the Phish360 branch, the screenshot " +
+          "enables the Zenodo branch, and both enable the final fusion."
+        : "Available with the current inputs: " + available.join(", ") + ". " +
+          "Make sure the URL, the text and the screenshot come from the same page.";
+}
+
+contentInput.addEventListener("input", updateModeNote);
+
+fileInput.addEventListener("change", () => {
+    updateModeNote();
+
+    const file = fileInput.files[0];
+
+    if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+    } else {
+        preview.style.display = "none";
+    }
+});
+
+function element(tag, text, className) {
+    const node = document.createElement(tag);
+
+    if (text !== undefined) {
+        node.textContent = text;
+    }
+
+    if (className) {
+        node.className = className;
+    }
+
+    return node;
+}
+
+function showError(message) {
+    resultBox.className = "error";
+    resultBox.style.display = "block";
+    resultBox.replaceChildren(element("p", message, "verdict"));
+}
+
+function percent(value) {
+    return (100 * value).toFixed(1) + " %";
+}
+
+// Valid CSS length (no space, clamped to 0-100).
+function cssPercent(value) {
+    const clamped = Math.min(1, Math.max(0, value));
+    return (100 * clamped).toFixed(1) + "%";
+}
+
+function addRow(table, cells, className) {
+    const row = document.createElement("tr");
+
+    if (className) {
+        row.className = className;
+    }
+
+    cells.forEach((text) => row.appendChild(element("td", text)));
+    table.appendChild(row);
+}
+
+function showResult(data) {
+    resultBox.className = data.label;
+    resultBox.style.display = "block";
+    resultBox.replaceChildren();
+
+    const isFinal = data.endpoint === "final";
+
+    const title = isFinal
+        ? (data.label === "phishing"
+            ? "Phishing detected"
+            : "Classified as legitimate")
+        : "Indicative: " + data.label;
+
+    resultBox.appendChild(element("p", title, "verdict"));
+
+    resultBox.appendChild(
+        element("p",
+                "Based on: " + data.decision_basis +
+                " — score " + percent(data.score),
+                "basis")
+    );
+
+    const meter = element("div", undefined, "meter");
+    const fill = element("div", undefined, "meter-fill");
+    fill.style.width = cssPercent(data.score);
+
+    const mark = element("div", undefined, "meter-threshold");
+    mark.style.left = cssPercent(data.threshold);
+
+    meter.appendChild(fill);
+    meter.appendChild(mark);
+    resultBox.appendChild(meter);
+
+    resultBox.appendChild(
+        element("div",
+                "Decision threshold: " + data.threshold.toFixed(3) +
+                " (fusion status: " + data.fusion_status + ")",
+                "meter-caption")
+    );
+
+    const table = document.createElement("table");
+    const head = document.createElement("tr");
+
+    ["Model / branch", "Phishing probability"].forEach(
+        (name) => head.appendChild(element("th", name))
+    );
+
+    table.appendChild(head);
+
+    const weights = data.weights;
+
+    if (data.scores.p_url_zenodo !== undefined) {
+        addRow(table, [COMPONENT_NAMES.p_url_zenodo,
+                       percent(data.scores.p_url_zenodo)]);
+        addRow(table, [COMPONENT_NAMES.p_image,
+                       percent(data.scores.p_image)]);
+        addRow(table, ["Zenodo branch (a = " + weights.a + ")",
+                       percent(data.branch_scores.zenodo)], "branch");
+    }
+
+    if (data.scores.p_url_phish360 !== undefined) {
+        addRow(table, [COMPONENT_NAMES.p_url_phish360,
+                       percent(data.scores.p_url_phish360)]);
+        addRow(table, [COMPONENT_NAMES.p_html,
+                       percent(data.scores.p_html)]);
+        addRow(table, ["Phish360 branch (b = " + weights.b + ")",
+                       percent(data.branch_scores.phish360)], "branch");
+    }
+
+    if (isFinal) {
+        addRow(table, ["Final fusion (alpha = " + weights.alpha + ")",
+                       percent(data.final_score)], "final");
+    }
+
+    resultBox.appendChild(table);
+
+    if (data.warnings && data.warnings.length > 0) {
+        const list = element("ul", undefined, "warnings");
+
+        data.warnings.forEach(
+            (warning) => list.appendChild(element("li", warning))
+        );
+
+        resultBox.appendChild(list);
+    }
+
+    resultBox.appendChild(element("p", data.disclaimer, "disclaimer"));
+}
+
+async function analyse(endpoint, pressed) {
+    const url = urlInput.value.trim();
+    const content = contentInput.value.trim();
+    const file = fileInput.files[0];
+
+    const needsText = endpoint !== "zenodo";
+    const needsImage = endpoint !== "phish360";
+
+    if (url === "") {
+        showError("Enter a URL.");
+        return;
+    }
+
+    if (needsText && content === "") {
+        showError("This analysis needs the webpage text or HTML.");
+        return;
+    }
+
+    if (needsImage && !file) {
+        showError("This analysis needs a screenshot.");
+        return;
+    }
+
+    if (needsImage && file.size > MAX_IMAGE_BYTES) {
+        showError("The screenshot is larger than 8 MB.");
+        return;
+    }
+
+    const data = new FormData();
+    data.append("url", url);
+
+    if (needsText) {
+        data.append(looksLikeHtml(content) ? "html" : "web_text", content);
+    }
+
+    if (needsImage) {
+        data.append("screenshot", file);
+    }
+
+    const label = pressed.textContent;
+
+    buttons.forEach((button) => { button.disabled = true; });
+    pressed.textContent = "Analysing…";
+
+    try {
+        const response = await fetch("/predict/" + endpoint, {
+            method: "POST",
+            body: data
+        });
+
+        let payload;
+
+        try {
+            payload = await response.json();
+        } catch (parseError) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        if (!response.ok) {
+            let detail = payload.detail;
+
+            if (Array.isArray(detail)) {
+                detail = detail.map((item) => item.msg).join("; ");
+            }
+
+            throw new Error(detail || ("HTTP " + response.status));
+        }
+
+        showResult(payload);
+    } catch (error) {
+        showError(String(error.message || error));
+    } finally {
+        buttons.forEach((button) => { button.disabled = false; });
+        pressed.textContent = label;
+    }
+}
+
+form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    analyse("final", document.getElementById("submit"));
+});
+
+buttons.forEach((button) => {
+    if (button.type === "button") {
+        button.addEventListener("click", () => {
+            analyse(button.dataset.endpoint, button);
+        });
+    }
+});
+
+updateModeNote();
+</script>
+</body>
+</html>

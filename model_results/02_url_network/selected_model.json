@@ -1,0 +1,42 @@
+{
+  "chosen_experiment": "URL_plus_network__GBT",
+  "selection_metric": "validation_f1",
+  "feature_columns": [
+    "entropy",
+    "url_length",
+    "num_www",
+    "ratio_digits_url",
+    "num_subdomains",
+    "length_hostname",
+    "random_domain",
+    "num_dots",
+    "num_hyphens",
+    "ratio_digits_host",
+    "prefix_suffix",
+    "num_question_mark",
+    "num_eq",
+    "domain_age",
+    "num_ips",
+    "ttl",
+    "num_name_servers"
+  ],
+  "validation_metrics": {
+    "accuracy": 0.9919343623974413,
+    "precision": 0.998837479655894,
+    "recall": 0.9878132904115888,
+    "f1": 0.9932947976878612,
+    "roc_auc": 0.999228146472233,
+    "pr_auc": 0.9995431684922057
+  },
+  "test_metrics": {
+    "samples": 15380,
+    "accuracy": 0.9734720416124838,
+    "precision": 0.9974378136009394,
+    "recall": 0.9605222576333916,
+    "f1": 0.978632031004504,
+    "roc_auc": 0.9980292245414625,
+    "pr_auc": 0.9990365889743978
+  },
+  "seed": 42,
+  "fixed_threshold": 0.5
+}

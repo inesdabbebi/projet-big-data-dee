@@ -1,0 +1,13 @@
+{
+  "architecture": "mobilenet_v3_small",
+  "source": "zenodo_dataset_notebook03.ipynb (val_tfm)",
+  "image_size": 224,
+  "mean": [0.485, 0.456, 0.406],
+  "std": [0.229, 0.224, 0.225],
+  "exif_transpose": true,
+  "n_outputs": 2,
+  "output": "softmax",
+  "positive_class_index": 1,
+  "label_mapping": {"0": "legitimate", "1": "phishing"},
+  "threshold": 0.5
+}

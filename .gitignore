@@ -1,0 +1,20 @@
+# Données brutes trop volumineuses pour GitHub (voir README, section Données)
+image/
+/Phish360_legit (1).parquet
+/Phish360_phish (1).parquet
+phish360_output/phish360_all.parquet/
+phish360_output/phish360_train.parquet/
+phish360_output/phish360_validation.parquet/
+phish360_output/phish360_test.parquet/
+pyspark_output_v2/_stages/
+
+# Fichiers générés ou temporaires
+presentation_assets/node_modules/
+presentation_assets/render/
+presentation_assets/orig_unpacked/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+.env.*
+~$*

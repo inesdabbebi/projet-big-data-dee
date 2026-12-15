@@ -1,0 +1,59 @@
+{
+  "architecture": "hierarchical_late_fusion",
+  "version": "2.1.0",
+  "adaptive_fusion": true,
+  "missing_modality_strategy": "available_branch_scores",
+  "zenodo_branch": [
+    "url",
+    "screenshot"
+  ],
+  "phish360_branch": [
+    "url",
+    "html"
+  ],
+  "score_columns": [
+    "p_url_zenodo",
+    "p_image",
+    "p_url_phish360",
+    "p_html"
+  ],
+  "weights": {
+    "a": 0.45,
+    "b": 0.2,
+    "alpha": 0.5
+  },
+  "threshold": 0.64,
+  "supported_modes": [
+    "url_only",
+    "url_text",
+    "url_image",
+    "full_multimodal"
+  ],
+  "status": "validation_fitted",
+  "requires_same_webpage_modalities": true,
+  "training_leakage_audited": false,
+  "selection_metric": "validation_roc_auc (weights, grid step 0.05)",
+  "threshold_selection_metric": "max validation recall with false-positive rate <= 0.05 (per analysis mode)",
+  "validation_pr_auc": null,
+  "validation_samples": null,
+  "thresholds_by_mode": {
+    "url_only": 0.64,
+    "url_image": 0.23,
+    "url_text": 0.62,
+    "full_multimodal": 0.42
+  },
+  "validated_modes": [
+    "url_only",
+    "url_image",
+    "url_text"
+  ],
+  "fit_report": "fusion_fit_report.json",
+  "fit_notes": [
+    "a fitted on Zenodo URL + screenshot validation pairs.",
+    "b fitted on Phish360 URL + page-text validation samples.",
+    "alpha fitted on Zenodo and Phish360 validation URLs, each dataset weighted equally.",
+    "On Zenodo data the Phish360 URL model is scored on scheme://host only (path-neutral), because every Zenodo legitimate URL is a bare home page.",
+    "full_multimodal threshold = mean of url_image and url_text: no aligned URL + screenshot + text sample exists, so it is not validated.",
+    "The screenshot model selected its checkpoint on the same validation split (best F1), so 'a' may be slightly optimistic."
+  ]
+}

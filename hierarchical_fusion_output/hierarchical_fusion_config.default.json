@@ -1,0 +1,53 @@
+
+{
+  "architecture": "hierarchical_late_fusion",
+  "version": "2.0.0",
+  "adaptive_fusion": true,
+  "missing_modality_strategy": "available_branch_scores",
+
+  "zenodo_branch": [
+    "url",
+    "screenshot"
+  ],
+
+  "phish360_branch": [
+    "url",
+    "html"
+  ],
+
+  "score_columns": [
+    "p_url_zenodo",
+    "p_image",
+    "p_url_phish360",
+    "p_html"
+  ],
+
+  "weights": {
+    "a": 0.5,
+    "b": 0.5,
+    "alpha": 0.5
+  },
+
+  "threshold": 0.5,
+
+  "supported_modes": [
+    "url_only",
+    "url_text",
+    "url_image",
+    "full_multimodal"
+  ],
+
+  "status": "demonstration_unvalidated",
+
+  "requires_same_webpage_modalities": true,
+
+  "training_leakage_audited": false,
+
+  "selection_metric": null,
+
+  "threshold_selection_metric": null,
+
+  "validation_pr_auc": null,
+
+  "validation_samples": null
+}

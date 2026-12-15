@@ -1,0 +1,35 @@
+{
+  "raw_urls": 60000,
+  "raw_image_manifest": 21311,
+  "invalid_url_rows": 0,
+  "url_label_conflict_rows": 0,
+  "clean_unique_urls": 60000,
+  "verified_image_files": 21311,
+  "match_status": {
+    "matched_prefix": 1918,
+    "unmatched": 143,
+    "matched_exact": 16259,
+    "ambiguous_url": 2989,
+    "ambiguous_images": 2
+  },
+  "conflicting_image_hashes": 18,
+  "paired_candidates_before_cross_split_quarantine": 15751,
+  "cross_split_image_pairs_quarantined": 2819,
+  "paired_final": 12932,
+  "url_split": {
+    "validation": 7191,
+    "test": 15380,
+    "train": 37429
+  },
+  "pair_split": {
+    "validation": 1313,
+    "test": 2558,
+    "train": 9061
+  },
+  "spark_version": "4.3.0",
+  "hadoop_version": "3.5.0",
+  "python": "3.12.10",
+  "seed": 42,
+  "prefix_matches_in_training": false,
+  "image_pairing_independently_verified": false
+}

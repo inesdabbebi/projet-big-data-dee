@@ -1,0 +1,27 @@
+{
+  "model": "Random Forest",
+  "features": [
+    "url_length",
+    "n_dots",
+    "n_hyphens",
+    "n_digits",
+    "n_slashes",
+    "n_at",
+    "n_question",
+    "n_equal",
+    "uses_https",
+    "host_length"
+  ],
+  "threshold": 0.625,
+  "split_seed": "ZENODO_PHISH360_2026",
+  "selection_metric": "validation_pr_auc",
+  "validation_pr_auc": 0.9784946214619009,
+  "test_metrics": {
+    "accuracy": 0.8978499266039203,
+    "precision": 0.9412983425414365,
+    "recall": 0.8660841938046069,
+    "f1": 0.9021262513444196,
+    "roc_auc": 0.9670105997318738,
+    "pr_auc": 0.9735166175096076
+  }
+}
