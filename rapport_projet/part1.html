@@ -1,0 +1,219 @@
+<!-- ===================================================== PAGE DE GARDE -->
+<section class="titlepage">
+  <div class="tp-top">Projet de fin d'études<br><span>Big Data &amp; Deep Learning</span></div>
+  <hr class="tp-rule-thick">
+  <div class="tp-title">PhishGuard AI</div>
+  <div class="tp-subtitle">Détection multimodale des pages de phishing<br>par fusion tardive hiérarchique de l'URL,<br>de la capture d'écran et du contenu textuel</div>
+  <hr class="tp-rule-thin">
+  <div class="tp-kind">Rapport de projet</div>
+  <table class="tp-people">
+    <tr><td><span class="sc">Réalisé par</span><br>Ines <span class="sc">Dabbebi</span><br>Syrine <span class="sc">Hamdouni</span></td>
+        <td><span class="sc">Encadré par</span><br>Sawsen <span class="sc">Jalel</span><br>Med Nadjib Mehdi <span class="sc">Ben Daoud</span></td></tr>
+  </table>
+  <div class="tp-date">Décembre 2026</div>
+</section>
+
+<!-- ===================================================== REMERCIEMENTS -->
+<section class="front">
+<h1 class="chap nonum notoc">Remerciements</h1>
+<p>Nous remercions sincèrement nos encadrants, Madame Sawsen Jalel et Monsieur Med Nadjib Mehdi Ben Daoud, pour leur disponibilité, leurs conseils et leurs remarques tout au long de ce projet. Leurs questions nous ont poussées à justifier chaque choix technique par une mesure.</p>
+<p>Nous remercions également les membres du jury pour l'intérêt qu'ils portent à notre travail et pour le temps consacré à son évaluation.</p>
+<p>Enfin, nous remercions nos familles et nos proches pour leur soutien constant pendant la réalisation de ce projet.</p>
+</section>
+
+<!-- ===================================================== RESUME -->
+<section class="front">
+<h1 class="chap nonum notoc">Résumé</h1>
+<p>Le phishing consiste à imiter un service de confiance pour voler les identifiants ou les données d'un utilisateur. Les attaquants enregistrent sans cesse de nouveaux domaines et copient fidèlement l'apparence des sites légitimes, si bien qu'aucune source d'information prise seule ne suffit à les détecter. Ce projet propose <b>PhishGuard AI</b>, un système qui analyse trois modalités d'une page web : son adresse (URL), son apparence (capture d'écran) et son contenu (texte).</p>
+<p>Quatre modèles spécialisés sont entraînés sur deux jeux de données publics : deux classifieurs <i>Gradient-Boosted Trees</i> sous Apache Spark MLlib pour l'URL, un réseau convolutif MobileNetV3-Small sous PyTorch pour la capture, et une régression logistique sur TF-IDF pour le texte. Leurs scores sont combinés par une <b>fusion tardive hiérarchique</b> en deux branches, dont les poids et les seuils de décision sont ajustés sur la validation. Le système reste utilisable lorsqu'une ou deux modalités manquent, corrige un biais lié à la longueur des textes et fournit une explication lisible de chaque décision. Il est déployé sous la forme d'une API FastAPI et d'une interface web, dans un conteneur Docker.</p>
+<p>Sur les jeux de test, le modèle de texte atteint une ROC-AUC de 0,991 et un F1 de 0,957 ; la fusion atteint un F1 de 0,884 en mode URL + capture et de 0,944 en mode URL + texte.</p>
+<p class="keywords"><b>Mots-clés :</b> phishing, détection multimodale, fusion tardive, Apache Spark, apprentissage profond, MobileNetV3, TF-IDF, FastAPI, Docker.</p>
+
+<h1 class="chap nonum notoc abstract">Abstract</h1>
+<p>Phishing imitates a trusted service in order to steal a user's credentials or personal data. Attackers constantly register new domains and closely copy the look of legitimate websites, so no single source of information is enough to detect them. This project presents <b>PhishGuard AI</b>, a system that analyses three modalities of a web page: its address (URL), its appearance (screenshot) and its content (text).</p>
+<p>Four specialised models are trained on two public datasets: two Gradient-Boosted Trees classifiers built with Apache Spark MLlib for the URL, a MobileNetV3-Small convolutional network built with PyTorch for the screenshot, and a logistic regression on TF-IDF features for the text. Their scores are combined by a <b>hierarchical late fusion</b> with two branches, whose weights and decision thresholds are tuned on validation data. The system still works when one or two modalities are missing, corrects a text-length bias and explains each decision. It is deployed as a FastAPI service with a web interface, inside a Docker container.</p>
+<p>On the test sets, the text model reaches a ROC-AUC of 0.991 and an F1-score of 0.957; the fusion reaches an F1-score of 0.884 with URL + screenshot and 0.944 with URL + text.</p>
+<p class="keywords"><b>Keywords:</b> phishing, multimodal detection, late fusion, Apache Spark, deep learning, MobileNetV3, TF-IDF, FastAPI, Docker.</p>
+</section>
+
+<!-- ===================================================== LISTES -->
+<section class="front">
+<h1 class="chap nonum notoc">Table des matières</h1>
+<div id="TOC"></div>
+</section>
+<section class="front">
+<h1 class="chap nonum notoc">Liste des figures</h1>
+<div id="LOF"></div>
+</section>
+<section class="front">
+<h1 class="chap nonum notoc">Liste des tableaux</h1>
+<div id="LOT"></div>
+</section>
+<section class="front" id="last-front">
+<h1 class="chap nonum notoc">Liste des abréviations</h1>
+<table class="abbr">
+<tr><td>API</td><td>Application Programming Interface (interface de programmation)</td></tr>
+<tr><td>AUC</td><td>Area Under the Curve (aire sous la courbe)</td></tr>
+<tr><td>CNN</td><td>Convolutional Neural Network (réseau de neurones convolutif)</td></tr>
+<tr><td>CPU</td><td>Central Processing Unit (processeur)</td></tr>
+<tr><td>CSV</td><td>Comma-Separated Values</td></tr>
+<tr><td>F1</td><td>Moyenne harmonique de la précision et du rappel</td></tr>
+<tr><td>FN / FP</td><td>Faux négatifs / faux positifs</td></tr>
+<tr><td>GBT</td><td>Gradient-Boosted Trees (arbres de décision boostés par gradient)</td></tr>
+<tr><td>HTML</td><td>HyperText Markup Language</td></tr>
+<tr><td>JSON</td><td>JavaScript Object Notation</td></tr>
+<tr><td>LR</td><td>Logistic Regression (régression logistique)</td></tr>
+<tr><td>MLlib</td><td>Bibliothèque d'apprentissage automatique d'Apache Spark</td></tr>
+<tr><td>PR</td><td>Precision-Recall (précision-rappel)</td></tr>
+<tr><td>RF</td><td>Random Forest (forêt aléatoire)</td></tr>
+<tr><td>ROC</td><td>Receiver Operating Characteristic</td></tr>
+<tr><td>SHA-256</td><td>Secure Hash Algorithm, empreinte de 256 bits</td></tr>
+<tr><td>TF-IDF</td><td>Term Frequency – Inverse Document Frequency</td></tr>
+<tr><td>URL</td><td>Uniform Resource Locator (adresse web)</td></tr>
+<tr><td>VN / VP</td><td>Vrais négatifs / vrais positifs</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== INTRODUCTION -->
+<h1 class="chap nonum">Introduction générale</h1>
+<p>Le phishing (ou hameçonnage) reste l'une des attaques les plus répandues sur Internet. Son principe est simple : un attaquant crée une page qui imite un service connu (une banque, une messagerie, une boutique ou un outil d'intelligence artificielle), puis attire la victime sur cette page par un lien envoyé par e-mail, SMS ou réseau social. La victime, en confiance, saisit son identifiant, son mot de passe ou ses coordonnées bancaires, qui sont récupérés par l'attaquant. Les rapports du groupe de travail <i>Anti-Phishing Working Group</i> montrent que ce type d'attaque se compte par centaines de milliers chaque trimestre [11].</p>
+<p>La difficulté de la détection vient de deux tactiques des attaquants. D'une part, ils enregistrent continuellement de nouveaux noms de domaine, ce qui rend les listes noires toujours en retard. D'autre part, ils copient fidèlement l'apparence et les textes des sites légitimes. Chaque méthode classique ne voit donc qu'une partie de la page : un modèle d'URL ignore l'apparence, un modèle visuel ne lit pas l'adresse, et un modèle de texte ne voit pas le domaine réel qui héberge la page.</p>
+
+<h2 class="nonum">Problématique</h2>
+<div class="framed"><p>Comment combiner l'URL, la capture d'écran et le texte d'une page web pour détecter le phishing de manière fiable et explicable, tout en restant utilisable lorsque l'une ou plusieurs de ces informations sont absentes ?</p></div>
+
+<h2 class="nonum">Objectifs</h2>
+<p>Pour répondre à cette question, le projet s'est fixé quatre objectifs :</p>
+<ol>
+<li><b>Concevoir</b> un modèle spécialisé par modalité, chacun choisi après comparaison avec d'autres candidats ;</li>
+<li><b>Fusionner</b> les scores de ces modèles selon les informations réellement disponibles, avec des poids justifiés par des mesures ;</li>
+<li><b>Évaluer</b> le système sans fuite de données : découpage par domaine, décisions prises sur la validation, jeu de test utilisé une seule fois ;</li>
+<li><b>Déployer</b> le système sous une forme utilisable : une API, une interface web explicable et un environnement Docker reproductible.</li>
+</ol>
+
+<h2 class="nonum">Contributions</h2>
+<ul>
+<li>Une chaîne de préparation des données sous Apache Spark, avec un découpage <i>par domaine enregistrable</i> et des audits anti-fuite.</li>
+<li>Quatre modèles comparés et sélectionnés en validation, dont un modèle d'URL corrigé pour ne pas apprendre un raccourci propre au jeu Zenodo, et un modèle de texte corrigé d'un biais lié à la longueur des pages.</li>
+<li>Une fusion tardive hiérarchique en deux branches, des seuils de décision propres à chaque combinaison de modalités, une règle de fiabilité des textes courts et une couche de réputation de l'URL.</li>
+<li>Une application complète (API FastAPI, interface web, Docker) qui explique chaque décision.</li>
+</ul>
+
+<h2 class="nonum">Organisation du rapport</h2>
+<p>Le chapitre 1 présente le phishing et les principales approches de détection. Le chapitre 2 décrit les données et leur préparation avec Apache Spark. Le chapitre 3 détaille les quatre modèles et leurs résultats. Le chapitre 4 présente la fusion multimodale et le réglage de ses paramètres. Le chapitre 5 décrit l'architecture logicielle et le déploiement. Le chapitre 6 rassemble l'évaluation finale et les cas d'usage. Une conclusion résume le travail, ses limites et ses perspectives.</p>
+
+<!-- ===================================================== CHAPITRE 1 -->
+<h1 class="chap">Contexte et état de l'art</h1>
+<p class="chapintro">Ce chapitre définit le phishing, décrit le déroulement d'une attaque et passe en revue les grandes familles de méthodes de détection, ainsi que les stratégies de fusion multimodale qui ont guidé nos choix.</p>
+
+<h2>Le phishing</h2>
+<h3>Définition</h3>
+<p>Le phishing est une attaque d'ingénierie sociale dans laquelle l'attaquant se fait passer pour un tiers de confiance afin d'obtenir des informations sensibles. Sur le web, il prend la forme d'une page frauduleuse qui reproduit l'apparence d'un service réel. Les cibles les plus fréquentes sont les banques, les services de messagerie, les plateformes de paiement, les boutiques en ligne et, plus récemment, les outils d'intelligence artificielle.</p>
+<h3>Déroulement d'une attaque</h3>
+<p>Une attaque suit généralement trois étapes :</p>
+<ol>
+<li><b>L'appât</b> : la victime reçoit un lien piégé, souvent accompagné d'un message d'urgence (« votre compte est bloqué », « votre commande est en attente »).</li>
+<li><b>La fausse page</b> : le lien mène à un site qui imite le vrai service, hébergé sur un domaine proche du domaine officiel, sur un sous-domaine aléatoire d'un hébergeur, ou sur un site légitime compromis.</li>
+<li><b>La collecte</b> : les identifiants saisis dans le formulaire sont envoyés à l'attaquant, puis la victime est souvent redirigée vers le vrai site pour ne rien remarquer.</li>
+</ol>
+<h3>Conséquences</h3>
+<p>Les conséquences touchent les personnes comme les organisations : comptes compromis, fraude financière, fuite de données personnelles, et point d'entrée pour des attaques plus larges contre une entreprise. La durée de vie d'une page de phishing est courte, souvent de quelques heures à quelques jours, ce qui oblige la détection à fonctionner sur des pages jamais vues auparavant.</p>
+
+<h2>Approches de détection</h2>
+<table class="bt">
+<caption>Familles de méthodes de détection du phishing</caption>
+<tr><th style="width:22%">Approche</th><th style="width:40%">Principe</th><th>Limite principale</th></tr>
+<tr><td>Listes noires</td><td>Comparer l'URL à une base d'adresses déjà signalées.</td><td>Ne connaissent pas les URL nouvellement créées.</td></tr>
+<tr><td>Règles heuristiques</td><td>Repérer des indices connus (adresse IP, « @ », nombreux tirets).</td><td>Faciles à contourner, nombreuses fausses alertes.</td></tr>
+<tr><td>Apprentissage sur l'URL</td><td>Apprendre à partir de caractéristiques lexicales de l'adresse.</td><td>Ignore l'apparence et le contenu de la page.</td></tr>
+<tr><td>Analyse visuelle</td><td>Classer la capture d'écran avec un réseau convolutif.</td><td>Ne lit ni l'URL ni le texte ; un clone fidèle ressemble à l'original.</td></tr>
+<tr><td>Analyse du contenu</td><td>Classer le texte ou le HTML de la page.</td><td>Ne voit pas le domaine réel ; sensible aux pages très courtes.</td></tr>
+<tr><td>Approches multimodales</td><td>Combiner plusieurs de ces sources.</td><td>Demandent des données et une méthode de combinaison adaptées.</td></tr>
+</table>
+<h3>Analyse de l'URL</h3>
+<p>L'URL est disponible avant même le chargement de la page, ce qui en fait la source la plus rapide. Les caractéristiques lexicales classiques sont la longueur de l'adresse, le nombre de points, de tirets et de chiffres, la présence d'une adresse IP, le nombre de sous-domaines ou l'entropie des caractères. Les méthodes d'ensemble à base d'arbres, comme les <i>Gradient-Boosted Trees</i> [1], sont bien adaptées à ces variables tabulaires car elles capturent des interactions non linéaires sans normalisation préalable.</p>
+<h3>Analyse visuelle</h3>
+<p>Une page de phishing doit ressembler à l'original pour tromper la victime ; sa capture d'écran contient donc des indices visuels : formulaire de connexion isolé, page presque vide, logo copié. Les réseaux convolutifs pré-entraînés sur ImageNet [8] permettent d'exploiter ces indices par apprentissage par transfert, même avec quelques milliers d'images. Les architectures légères comme MobileNetV3 [2] rendent cette analyse possible sur un simple processeur.</p>
+<h3>Analyse du contenu textuel</h3>
+<p>Le texte d'une page de phishing contient un vocabulaire caractéristique : urgence, vérification de compte, paiement, connexion. La représentation TF-IDF [5] associée à un classifieur linéaire reste une base solide : rapide, robuste avec peu de données et interprétable, puisque la contribution de chaque mot au score peut être lue directement.</p>
+
+<h2>Fusion multimodale</h2>
+<p>Lorsque plusieurs sources sont disponibles, trois stratégies de combinaison sont classiquement distinguées [6] :</p>
+<ul>
+<li>la <b>fusion précoce</b> (<i>early fusion</i>), qui concatène les variables de toutes les modalités avant d'entraîner un modèle unique ;</li>
+<li>le <b>stacking</b> [9], qui entraîne un méta-modèle sur les scores des modèles de base ;</li>
+<li>la <b>fusion tardive</b> (<i>late fusion</i>), qui combine directement les scores par une règle, par exemple une moyenne pondérée.</li>
+</ul>
+<p>La fusion précoce et le stacking exigent des exemples où toutes les modalités sont observées ensemble. La fusion tardive, au contraire, combine des modèles entraînés séparément et tolère l'absence d'une modalité. Ce point est décisif dans notre cas, comme le montre le chapitre 2 : aucun jeu de données disponible ne contient à la fois l'URL, la capture et le texte d'une même page.</p>
+
+<h2>Positionnement du projet</h2>
+<p>PhishGuard AI se situe dans la famille des approches multimodales. Son originalité tient à trois points : une fusion organisée en hiérarchie qui respecte la structure des données disponibles, des paramètres de fusion et des seuils tous ajustés sur des données de validation, et une attention particulière aux biais des jeux de données (raccourci du chemin dans les URL, raccourci de la longueur dans les textes), qui faussent les scores s'ils ne sont pas corrigés.</p>
+
+<!-- ===================================================== CHAPITRE 2 -->
+<h1 class="chap">Données et préparation</h1>
+<p class="chapintro">Ce chapitre présente les deux jeux de données utilisés, leurs particularités, la méthode de découpage retenue pour éviter toute fuite d'information et la chaîne de préparation réalisée avec Apache Spark.</p>
+
+<h2>Jeu de données Zenodo V2.0</h2>
+<p>Le jeu Zenodo V2.0 [12] fournit des URL étiquetées (phishing ou légitime) et des captures d'écran de pages. Il alimente la <b>branche Zenodo</b> du système : le modèle d'URL sur le domaine et le modèle visuel. L'association entre une URL et sa capture n'étant pas fournie de manière fiable, elle a été reconstruite à partir des noms de fichiers, sans visiter les sites (notebook 00) : correspondance exacte d'abord, puis par préfixe lorsqu'il est unique, avec contrôle de l'intégrité de chaque image.</p>
+<table class="bt">
+<caption>Caractéristiques du jeu Zenodo V2.0 après audit</caption>
+<tr><th>Élément</th><th class="num">Valeur</th></tr>
+<tr><td>URL (toutes uniques)</td><td class="num">60 000</td></tr>
+<tr><td>dont phishing / légitimes</td><td class="num">31 641 / 28 359</td></tr>
+<tr><td>Fichiers de captures vérifiés</td><td class="num">21 311</td></tr>
+<tr><td>Associations exactes / par préfixe / ambiguës / non trouvées</td><td class="num">16 259 / 1 918 / 2 989 / 143</td></tr>
+<tr><td>Paires candidates / vérifiées / lignes en conflit</td><td class="num">18 177 / 17 650 / 580</td></tr>
+<tr><td>Doublons d'images écartés (empreinte SHA-256)</td><td class="num">2 819</td></tr>
+<tr><td>Paires URL + capture retenues</td><td class="num">12 932</td></tr>
+</table>
+<div class="remark"><b>Particularité importante.</b> Dans Zenodo, les URL légitimes sont toutes des pages d'accueil sans chemin (par exemple <code>https://pwc.com</code>) : 0 % d'entre elles ont un chemin ou des paramètres, contre 83 % des URL de phishing. Un modèle entraîné sur l'URL complète apprend donc la règle « un chemin signifie phishing », qui est fausse sur le web réel. Ce constat explique le choix du modèle d'URL déployé, présenté au chapitre 3.</div>
+
+<h2>Jeu de données Phish360</h2>
+<p>Le jeu Phish360 [13] fournit, pour chaque page, son URL et son contenu HTML, dont le texte visible est extrait avec BeautifulSoup et limité à 20 000 caractères. Il alimente la <b>branche Phish360</b> : le modèle d'URL lexicale et le modèle de texte.</p>
+<table class="bt">
+<caption>Caractéristiques du jeu Phish360</caption>
+<tr><th>Élément</th><th class="num">Valeur</th></tr>
+<tr><td>Pages</td><td class="num">10 748</td></tr>
+<tr><td>dont phishing / légitimes</td><td class="num">4 332 / 6 416</td></tr>
+<tr><td>Textes en français dans l'entraînement</td><td class="num">371 / 7 793 (4,8 %)</td></tr>
+</table>
+<p>L'étude d'intégration des deux jeux (notebook 07) a montré qu'<b>aucune page</b> ne possède à la fois une URL, une capture et un texte. Cette contrainte impose une fusion tardive plutôt qu'un modèle unique entraîné sur les trois modalités, et elle structure toute l'architecture : chaque paramètre de fusion est ajusté sur le seul jeu qui contient les deux modèles qu'il combine.</p>
+
+<h2>Découpage sans fuite de données</h2>
+<h3>Principe</h3>
+<p>Un découpage ligne par ligne placerait des pages d'un même site à la fois dans l'entraînement et dans le test. Le modèle apprendrait alors à reconnaître le site lui-même plutôt que les signes du phishing, et les scores de test seraient artificiellement élevés. Le découpage est donc réalisé sur le <b>domaine enregistrable</b> (par exemple <code>paypal.com</code> pour <code>login.paypal.com</code>), haché avec la fonction <code>xxhash64</code> : chaque domaine appartient à une seule partition. Le contrôle final donne <b>0 domaine commun</b> entre les partitions.</p>
+<table class="bt">
+<caption>Rôle des trois partitions</caption>
+<tr><th style="width:18%">Partition</th><th style="width:10%" class="num">Part</th><th>Rôle</th></tr>
+<tr><td>Entraînement</td><td class="num">70 %</td><td>Apprendre les paramètres des modèles.</td></tr>
+<tr><td>Validation</td><td class="num">10 %</td><td>Toutes les décisions : choix des modèles, hyperparamètres, poids de fusion, seuils, règles de fiabilité.</td></tr>
+<tr><td>Test</td><td class="num">20 %</td><td>Mesure finale, une seule fois, sur des données jamais utilisées pour décider.</td></tr>
+</table>
+<table class="bt">
+<caption>Effectifs réels de chaque partition</caption>
+<tr><th>Jeu</th><th class="num">Entraînement</th><th class="num">Validation</th><th class="num">Test</th></tr>
+<tr><td>Zenodo, URL</td><td class="num">37 429</td><td class="num">7 191</td><td class="num">15 380</td></tr>
+<tr><td>Zenodo, paires URL + capture</td><td class="num">9 061</td><td class="num">1 313</td><td class="num">2 558</td></tr>
+<tr><td>Phish360</td><td class="num">7 793</td><td class="num">1 468</td><td class="num">1 487</td></tr>
+</table>
+<p>Les proportions réelles s'écartent légèrement de 70/10/20, car l'unité de découpage est le domaine et non la ligne. Le choix de 70/10/20 garde assez d'exemples pour l'apprentissage, une validation suffisante pour comparer des modèles et ajuster quelques coefficients, et un test assez grand pour des mesures stables (15 380 URL pour Zenodo).</p>
+
+<h2>Préparation avec Apache Spark</h2>
+<p>La préparation est réalisée avec Apache Spark [3] et sa bibliothèque MLlib [4], en mode local. Spark n'est pas indispensable pour la taille actuelle des données (moins de 1 Go hors images), mais il apporte deux avantages : un même <code>PipelineModel</code> enchaîne le prétraitement et le modèle, de l'entraînement jusqu'à l'API, et la chaîne peut passer à l'échelle sans réécriture.</p>
+<ol>
+<li><b>Chargement</b> des fichiers CSV, des chemins d'images et des fichiers Parquet ;</li>
+<li><b>Nettoyage</b> : suppression des doublons, filtrage des lignes invalides, normalisation des URL ;</li>
+<li><b>Étiquettes</b> : contrôle de cohérence et conversion en <code>label_num</code> (0 = légitime, 1 = phishing), suppression des étiquettes contradictoires ;</li>
+<li><b>Variables</b> : caractéristiques lexicales des URL et texte destiné au TF-IDF ;</li>
+<li><b>Anti-fuite</b> : doublons d'images par empreinte SHA-256 et domaines partagés entre partitions ;</li>
+<li><b>Découpage</b> par domaine et sauvegarde de chaque partition au format Parquet.</li>
+</ol>
+<table class="bt">
+<caption>Configuration d'Apache Spark</caption>
+<tr><th>Paramètre</th><th>Valeur</th><th>Justification</th></tr>
+<tr><td>Mode</td><td><code>local[2]</code></td><td>Volume modeste, pas besoin de cluster.</td></tr>
+<tr><td>Mémoire du driver</td><td>2 à 3 Go</td><td>Vecteurs TF-IDF de 65 536 dimensions.</td></tr>
+<tr><td>Transformations</td><td>Fonctions Spark SQL natives</td><td>Plus rapides et reproductibles que des fonctions Python ligne par ligne.</td></tr>
+<tr><td>Sortie des modèles</td><td><code>PipelineModel</code></td><td>Prétraitement identique à l'entraînement et dans l'API.</td></tr>
+<tr><td>Graine aléatoire</td><td>42</td><td>Résultats reproductibles.</td></tr>
+</table>

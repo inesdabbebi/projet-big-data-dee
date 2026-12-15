@@ -1,0 +1,225 @@
+<!-- ===================================================== CHAPITRE 5 -->
+<h1 class="chap">Architecture logicielle et déploiement</h1>
+<p class="chapintro">Ce chapitre décrit l'architecture du système déployé : le service web, le moteur d'inférence, l'interface et l'environnement Docker qui garantit la reproductibilité.</p>
+
+<h2>Vue d'ensemble</h2>
+<p>L'architecture comporte trois entrées, quatre modèles, deux branches et une fusion finale. Chaque branche correspond à un jeu de données ; chaque coefficient de fusion est donc ajusté sur le seul jeu qui contient les deux modèles qu'il combine.</p>
+<figure class="w100"><img src="../rapport_technique/fig/architecture.png"><figcaption>Architecture globale de PhishGuard AI</figcaption></figure>
+<table class="bt">
+<caption>Pile technologique</caption>
+<tr><th style="width:24%">Domaine</th><th style="width:40%">Outils</th><th>Rôle</th></tr>
+<tr><td>Langage</td><td>Python 3.12</td><td>Ensemble du projet</td></tr>
+<tr><td>Big Data</td><td>Apache Spark (PySpark 4.3.0), Java 17</td><td>Préparation des données, modèles d'URL et de texte</td></tr>
+<tr><td>Apprentissage automatique</td><td>Spark MLlib (GBT, RF, LR, HashingTF, IDF)</td><td>Modèles sauvegardés en <code>PipelineModel</code></td></tr>
+<tr><td>Apprentissage profond</td><td>PyTorch et torchvision [7], version CPU</td><td>MobileNetV3-Small pour les captures</td></tr>
+<tr><td>Données</td><td>pandas, NumPy, scikit-learn, Parquet</td><td>Manipulation, métriques, stockage</td></tr>
+<tr><td>Service web</td><td>FastAPI [15], Uvicorn, python-multipart</td><td>API de prédiction</td></tr>
+<tr><td>Texte et images</td><td>BeautifulSoup 4, Pillow</td><td>Extraction du texte HTML, lecture des captures</td></tr>
+<tr><td>Interface</td><td>HTML, CSS, JavaScript</td><td>Analyse, explication, tableau de bord, rapports</td></tr>
+<tr><td>Déploiement</td><td>Docker, Docker Compose [16]</td><td>Environnement identique en démonstration et en développement</td></tr>
+</table>
+
+<h2>Conteneur Docker</h2>
+<p>L'application tourne dans un seul conteneur construit à partir de l'image <code>python:3.12-slim-bookworm</code>, complétée de Java 17 pour Spark, de PySpark, de PyTorch en version CPU et des bibliothèques web. Le service <code>phishguard</code> (conteneur <code>phishguard-ai</code>) expose le port <code>127.0.0.1:8001</code>, accessible uniquement depuis la machine locale. Le dossier du projet est monté en <b>lecture seule</b> : l'application ne peut pas modifier les modèles. Au démarrage, les trois modèles Spark et le point de contrôle PyTorch sont chargés une seule fois ; chaque analyse prend ensuite de 2 à 5 secondes.</p>
+<pre>cd phishing_backend_test
+docker compose up -d --build      # construire et démarrer
+curl http://127.0.0.1:8001/health # vérifier l'état des 4 modèles
+docker compose stop               # arrêter</pre>
+
+<h2>Routes de l'API</h2>
+<table class="bt">
+<caption>Routes exposées par l'API FastAPI</caption>
+<tr><th style="width:24%">Route</th><th style="width:32%">Paramètres</th><th>Rôle</th></tr>
+<tr><td><code>GET /</code></td><td>—</td><td>Interface web</td></tr>
+<tr><td><code>GET /health</code></td><td>—</td><td>État des quatre modèles et de la configuration de fusion</td></tr>
+<tr><td><code>GET /metrics</code></td><td>—</td><td>Métriques de test, seuils et poids affichés dans les rapports</td></tr>
+<tr><td><code>POST /predict/url</code></td><td><code>url</code></td><td>Mode URL seule</td></tr>
+<tr><td><code>POST /predict/zenodo</code></td><td><code>url</code>, <code>screenshot</code></td><td>Branche Zenodo seule</td></tr>
+<tr><td><code>POST /predict/phish360</code></td><td><code>url</code>, <code>web_text</code> ou <code>html</code></td><td>Branche Phish360 seule</td></tr>
+<tr><td><code>POST /predict/final</code></td><td><code>url</code> et, au choix, <code>web_text</code>, <code>html</code>, <code>screenshot</code></td><td>Fusion adaptative complète</td></tr>
+<tr><td><code>GET /docs</code></td><td>—</td><td>Documentation Swagger générée automatiquement</td></tr>
+</table>
+<p>La réponse JSON de <code>/predict/final</code> contient le score de chaque modèle, les poids effectifs, les scores de branche, le score final, le mode d'analyse, le seuil, le verdict, la marge par rapport au seuil, le niveau de confiance, les indicateurs de réputation, la fiabilité du texte et des avertissements en français.</p>
+
+<h2>Moteur d'inférence</h2>
+<p>Le fichier <code>model_engine.py</code> enchaîne cinq étapes pour chaque requête :</p>
+<ol>
+<li>validation des entrées, extraction du texte visible si du HTML est fourni, troncature à 20 000 caractères ;</li>
+<li>calcul des variables : 12 variables sur le domaine pour le GBT Zenodo, 10 variables lexicales pour le GBT Phish360 ;</li>
+<li>inférence des trois <code>PipelineModel</code> Spark et de MobileNetV3, avec une image redimensionnée en 224 × 224 et normalisée ;</li>
+<li>fusion hiérarchique avec renormalisation, règle des textes courts, choix du mode et du seuil ;</li>
+<li>couche de réputation, verdict et construction de l'explication.</li>
+</ol>
+<p>Les poids et les seuils ne sont pas écrits dans le code : ils sont lus dans le fichier <code>hierarchical_fusion_config.json</code>, produit par le script d'ajustement <code>fit_fusion.py</code>. Réajuster la fusion ne demande donc aucune modification du code de l'application.</p>
+
+<h2>Interface web</h2>
+<p>L'interface permet de saisir une URL, d'ajouter une capture d'écran et le texte ou le code HTML de la page, puis affiche :</p>
+<ul>
+<li>le verdict, le score final, le seuil du mode, la marge et le niveau de confiance ;</li>
+<li>le pipeline de décision, où l'épaisseur des liens est proportionnelle au poids effectif de chaque modèle ;</li>
+<li>un raisonnement en langage naturel et la position de chaque modèle par rapport au seuil ;</li>
+<li>les avertissements (texte court, modalité absente) ;</li>
+<li>un tableau de bord avec l'historique des analyses et une page de rapports avec les métriques, les poids et les limites connues.</li>
+</ul>
+<figure class="w80"><img src="../presentation_assets/ui/legit_form.png"><figcaption>Formulaire d'analyse de l'interface, avec les quatre modèles actifs</figcaption></figure>
+
+<!-- ===================================================== CHAPITRE 6 -->
+<h1 class="chap">Évaluation et expérimentations</h1>
+<p class="chapintro">Ce chapitre présente les performances du système complet sur les jeux de test, puis trois séries d'expériences : un contrôle sur des URL réelles, le cas d'une page ChatGPT et de son clone, et la démonstration réalisée avec une boutique fictive.</p>
+
+<h2>Performances de la fusion par mode</h2>
+<table class="bt">
+<caption>Résultats de test du système selon le mode d'analyse</caption>
+<tr><th>Mode et réglage</th><th class="num">n</th><th class="num">Précision</th><th class="num">Rappel</th><th class="num">F1</th><th class="num">ROC-AUC</th></tr>
+<tr><td>URL seule · seuil 0,5</td><td class="num">16 867</td><td class="num">0,848</td><td class="num">0,597</td><td class="num">0,700</td><td class="num">0,827</td></tr>
+<tr><td>URL seule · seuil ajusté + réputation</td><td class="num">16 867</td><td class="num">0,893</td><td class="num">0,405</td><td class="num">0,557</td><td class="num">0,850</td></tr>
+<tr><td>URL + capture · seuil 0,5</td><td class="num">2 558</td><td class="num">1,000</td><td class="num">0,160</td><td class="num">0,276</td><td class="num">0,959</td></tr>
+<tr><td>URL + capture · seuil ajusté + réputation</td><td class="num">2 558</td><td class="num">0,906</td><td class="num">0,862</td><td class="num"><b>0,884</b></td><td class="num">0,971</td></tr>
+<tr><td>URL + texte · seuil 0,5</td><td class="num">1 482</td><td class="num">0,825</td><td class="num">0,821</td><td class="num">0,823</td><td class="num">0,938</td></tr>
+<tr><td>URL + texte · seuil ajusté + réputation</td><td class="num">1 482</td><td class="num">0,955</td><td class="num">0,934</td><td class="num"><b>0,944</b></td><td class="num">0,976</td></tr>
+</table>
+<figure class="w80"><img src="../rapport_technique/fig/thresholds_f1.png"><figcaption>F1 de test selon le seuil et la couche de réputation</figcaption></figure>
+<p>L'ajustement des seuils par mode transforme les résultats : en mode URL + capture, le F1 passe de 0,276 à 0,884, car le seuil fixe de 0,5 ne détectait que 16 % du phishing. Le mode URL + texte est le plus performant (F1 0,944). Le mode URL seule reste le plus faible : la règle des 5 % de fausses alertes privilégie la précision (0,893) au détriment du rappel (0,405). Son résultat est donc présenté comme indicatif dans l'interface.</p>
+
+<h2>Contrôle sur des URL réelles</h2>
+<p>Un jeu de 18 URL réelles sert de contrôle qualitatif du mode URL seule : 17 sont correctement classées. Le tableau suivant en donne quelques exemples, avec le seuil de 0,64.</p>
+<table class="bt">
+<caption>Exemples du contrôle sur URL réelles</caption>
+<tr><th>URL</th><th>Attendu</th><th class="num">Score</th></tr>
+<tr><td><code>https://github.com/torvalds/linux</code></td><td>légitime</td><td class="num">0,26</td></tr>
+<tr><td><code>https://www.google.com/search?q=weather</code></td><td>légitime</td><td class="num">0,21</td></tr>
+<tr><td><code>https://www.amazon.fr/dp/B08N5WRWNW</code></td><td>légitime</td><td class="num">0,28</td></tr>
+<tr><td><code>paypal-secure-login.verify-account.com</code></td><td>phishing</td><td class="num">0,95</td></tr>
+<tr><td><code>secure-update-appleid.com.verify-user.xyz</code></td><td>phishing</td><td class="num">0,98</td></tr>
+</table>
+
+<h2>Cas d'étude : ChatGPT et son clone</h2>
+<p>Ce cas compare la vraie page d'accueil de ChatGPT à un clone de sa page de connexion, tous deux analysés en mode complet (URL, capture et texte).</p>
+<div class="fig2-wrap"><div class="fig2">
+<figure><img src="../presentation_assets/chatgpt_legit_capture.png"><figcaption class="sub">(a) Vraie page <code>https://chatgpt.com</code></figcaption></figure>
+<figure><img src="../presentation_assets/chatgpt_phishing_capture.png"><figcaption class="sub">(b) Clone sur <code>https://e83cedb076.nxcli.io</code></figcaption></figure>
+</div>
+<div class="fig2cap"><figcaption>Captures d'écran des deux pages analysées</figcaption></div></div>
+<figure class="w80"><img src="../rapport_technique/fig/chatgpt_cases.png"><figcaption>Score de chaque modèle pour les deux pages (mode complet, seuil 0,36)</figcaption></figure>
+<table class="bt">
+<caption>Scores obtenus pour la page légitime et son clone</caption>
+<tr><th>Modèle</th><th class="num">chatgpt.com</th><th class="num">Clone</th><th>Indice apporté</th></tr>
+<tr><td>URL domaine</td><td class="num">6 %</td><td class="num">78 %</td><td>Domaine officiel contre sous-domaine aléatoire d'un hébergeur</td></tr>
+<tr><td>Capture</td><td class="num">5 %</td><td class="num">76 %</td><td>Accueil riche contre formulaire de connexion isolé</td></tr>
+<tr><td>URL lexicale</td><td class="num">2 %</td><td class="num">5 %</td><td>URL courte sans chemin : forme normale dans les deux cas</td></tr>
+<tr><td>Texte</td><td class="num">37 %</td><td class="num">94 %</td><td>Message « activité inhabituelle, reconnectez-vous »</td></tr>
+<tr><td><b>Score final</b></td><td class="num"><b>21 % · légitime</b></td><td class="num"><b>82 % · phishing</b></td><td></td></tr>
+</table>
+<p>Ce cas illustre l'intérêt de la fusion : l'URL lexicale ne voit rien d'anormal dans l'adresse du clone, mais le domaine, la capture et le texte le désignent clairement. Inversement, pour la vraie page, le texte court reçoit un score modéré (37 %), mais son poids est réduit par la règle de fiabilité et les autres modèles concluent à une page légitime.</p>
+
+<h2>Démonstration : boutique Horizon Books</h2>
+<p>La démonstration vidéo du projet utilise une boutique en ligne fictive, Horizon Books, générée pour les tests (dossier <code>exemples_test/</code>). Trois analyses sont réalisées en mode complet.</p>
+<table class="bt">
+<caption>Résultats de la démonstration Horizon Books (seuil 0,36)</caption>
+<tr><th>Analyse</th><th class="num">URL domaine</th><th class="num">Capture</th><th class="num">URL lexicale</th><th class="num">Texte</th><th class="num">Score final</th><th>Verdict</th></tr>
+<tr><td>Page légitime, <code>www.horizonbooks.co.uk</code></td><td class="num">10 %</td><td class="num">2 %</td><td class="num">14 %</td><td class="num">1 %</td><td class="num">3,6 %</td><td>Légitime</td></tr>
+<tr><td>Copie de phishing, même URL</td><td class="num">10 %</td><td class="num">81 %</td><td class="num">14 %</td><td class="num">49 %</td><td class="num">47,7 %</td><td>Phishing (confiance moyenne)</td></tr>
+<tr><td>Copie de phishing, <code>horizonbooks-orders.com/checkout/confirm.php</code></td><td class="num">70 %</td><td class="num">81 %</td><td class="num">34 %</td><td class="num">49 %</td><td class="num">61,8 %</td><td>Phishing (confiance élevée)</td></tr>
+</table>
+<p>La première analyse montre l'accord des quatre modèles sur une page légitime. La deuxième montre que le système détecte une page piégée même lorsque l'URL paraît normale : seuls la capture (formulaire de paiement isolé) et le texte (« votre commande est bloquée, confirmez vos informations de facturation ») changent, et ils suffisent à dépasser le seuil. La troisième montre l'effet d'un domaine trompeur : le modèle d'URL devient à son tour suspect et la confiance augmente.</p>
+
+<h2>Discussion</h2>
+<ul>
+<li><b>Complémentarité des modalités.</b> Les cas étudiés confirment que les erreurs des modèles sont différentes : la fusion corrige un modèle qui se trompe grâce aux autres.</li>
+<li><b>Importance des biais des données.</b> Les deux corrections majeures du projet, le modèle d'URL sur le domaine et le modèle de texte v2, ont fait baisser certains scores de validation mais ont rendu le système fiable sur des pages réelles. Un score élevé sur un jeu de données ne garantit pas un bon comportement en conditions réelles.</li>
+<li><b>Seuils adaptés.</b> Le choix d'un seuil par mode, sous contrainte de fausses alertes, a plus d'effet sur le F1 que le choix de l'algorithme de fusion.</li>
+<li><b>Explicabilité.</b> La fusion pondérée permet d'afficher la contribution de chaque modèle, ce qui rend chaque décision vérifiable par l'utilisateur.</li>
+</ul>
+
+<!-- ===================================================== CONCLUSION -->
+<h1 class="chap nonum">Conclusion générale et perspectives</h1>
+<h2 class="nonum">Bilan</h2>
+<p>Ce projet a abouti à PhishGuard AI, un système complet de détection du phishing qui combine l'URL, la capture d'écran et le texte d'une page. Quatre modèles ont été comparés et sélectionnés en validation : deux GBT sous Spark MLlib pour l'URL, MobileNetV3-Small pour la capture et une régression logistique sur TF-IDF pour le texte. Leurs scores sont combinés par une fusion tardive hiérarchique dont les poids (a = 0,45 ; b = 0,05 ; α = 0,5) et les seuils par mode sont ajustés sur la validation. Deux biais des données ont été identifiés et corrigés, et le système est déployé sous forme d'API et d'interface explicable dans Docker.</p>
+<p>Sur les jeux de test, le modèle de texte atteint une ROC-AUC de 0,991, et la fusion un F1 de 0,884 en mode URL + capture et de 0,944 en mode URL + texte. Les cas d'étude montrent que le système distingue une page légitime de son clone, même lorsque l'adresse du clone paraît normale.</p>
+<h2 class="nonum">Limites</h2>
+<ul>
+<li>Aucun jeu de données ne contient l'URL, la capture et le texte d'une même page : le seuil du mode complet n'a pas pu être validé, et α est ajusté sur les URL seules.</li>
+<li>Les scores ne sont pas calibrés et ne doivent pas être lus comme des probabilités.</li>
+<li>Phish360 est presque entièrement en anglais (4,8 % de textes en français) et contient peu de pages bancaires légitimes, si bien qu'un texte bancaire en français reste souvent jugé suspect.</li>
+<li>Le modèle visuel reconnaît la mise en page d'un formulaire isolé, pas le sens des champs ; les associations URL ↔ capture de Zenodo reposent sur des noms de fichiers.</li>
+<li>Le mode URL seule est le plus faible (rappel 0,405) et doit être considéré comme indicatif.</li>
+<li>Le point de contrôle de MobileNetV3 a été choisi sur la même validation que le poids a, ce qui peut rendre l'AUC de a légèrement optimiste.</li>
+</ul>
+<h2 class="nonum">Perspectives</h2>
+<ul>
+<li>Constituer un jeu de données aligné sur les trois modalités, pour valider le mode complet et entraîner un méta-modèle.</li>
+<li>Calibrer les scores, par exemple avec la méthode de Platt [14] ou une régression isotonique.</li>
+<li>Ajouter des données multilingues et une lecture du texte des captures (OCR) pour relier l'image et le contenu.</li>
+<li>Intégrer des variables réseau calculées en direct (âge du domaine, certificat TLS).</li>
+<li>Développer une extension de navigateur qui analyse automatiquement les pages visitées.</li>
+</ul>
+
+<!-- ===================================================== BIBLIOGRAPHIE -->
+<h1 class="chap nonum">Bibliographie</h1>
+<ol class="biblio">
+<li>J. H. Friedman. Greedy function approximation: a gradient boosting machine. <i>Annals of Statistics</i>, 29(5):1189–1232, 2001.</li>
+<li>A. Howard, M. Sandler, G. Chu, L.-C. Chen, B. Chen, M. Tan, W. Wang, Y. Zhu, R. Pang, V. Vasudevan, Q. V. Le et H. Adam. Searching for MobileNetV3. In <i>Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)</i>, 2019.</li>
+<li>M. Zaharia et al. Apache Spark: a unified engine for big data processing. <i>Communications of the ACM</i>, 59(11):56–65, 2016.</li>
+<li>X. Meng et al. MLlib: machine learning in Apache Spark. <i>Journal of Machine Learning Research</i>, 17(34):1–7, 2016.</li>
+<li>G. Salton et C. Buckley. Term-weighting approaches in automatic text retrieval. <i>Information Processing &amp; Management</i>, 24(5):513–523, 1988.</li>
+<li>C. G. M. Snoek, M. Worring et A. W. M. Smeulders. Early versus late fusion in semantic video analysis. In <i>Proceedings of the 13th ACM International Conference on Multimedia</i>, 2005.</li>
+<li>A. Paszke et al. PyTorch: an imperative style, high-performance deep learning library. In <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 2019.</li>
+<li>J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li et L. Fei-Fei. ImageNet: a large-scale hierarchical image database. In <i>IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</i>, 2009.</li>
+<li>D. H. Wolpert. Stacked generalization. <i>Neural Networks</i>, 5(2):241–259, 1992.</li>
+<li>I. Loshchilov et F. Hutter. Decoupled weight decay regularization. In <i>International Conference on Learning Representations (ICLR)</i>, 2019.</li>
+<li>Anti-Phishing Working Group (APWG). <i>Phishing Activity Trends Reports</i>. https://apwg.org/trendsreports/</li>
+<li>Jeu de données de phishing Zenodo V2.0 : URL étiquetées et captures d'écran. Dépôt Zenodo, https://zenodo.org</li>
+<li>Jeu de données Phish360 : pages de phishing et pages légitimes (URL, HTML, texte).</li>
+<li>J. Platt. Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. In <i>Advances in Large Margin Classifiers</i>, MIT Press, 1999.</li>
+<li>S. Ramírez. FastAPI. https://fastapi.tiangolo.com</li>
+<li>Docker Inc. Docker documentation. https://docs.docker.com</li>
+</ol>
+
+<!-- ===================================================== ANNEXES -->
+<h1 class="chap appendix">Organisation du dépôt</h1>
+<p>Le code source est disponible sur GitHub : <code>https://github.com/inesdabbebi/projet-bigdata-deep</code>. Les données brutes ne sont pas incluses en raison de leur taille.</p>
+<table class="bt">
+<caption>Notebooks du projet, dans l'ordre d'exécution</caption>
+<tr><th style="width:34%">Notebook</th><th>Contenu</th></tr>
+<tr><td><code>Zenodo_dataset_notebook00</code></td><td>Association URL ↔ capture sans visiter les sites, contrôle d'intégrité des images</td></tr>
+<tr><td><code>zenodo_dataset_notebook01</code></td><td>Préparation Spark, domaine enregistrable, doublons d'images, découpage</td></tr>
+<tr><td><code>zenodo_dataset_notebook02</code></td><td>Comparaison LR, RF, GBT pour l'URL Zenodo</td></tr>
+<tr><td><code>zenodo_dataset_notebook03</code></td><td>Entraînement et évaluation de MobileNetV3-Small</td></tr>
+<tr><td><code>Phish360_cleaning_notebook04</code></td><td>Préparation Phish360 avec Spark</td></tr>
+<tr><td><code>phish360-notebook05</code></td><td>Comparaison des modèles d'URL Phish360</td></tr>
+<tr><td><code>phish360-notebook06</code></td><td>Modèle de texte TF-IDF + régression logistique</td></tr>
+<tr><td><code>notebook07</code></td><td>Intégration Zenodo + Phish360, recherche de pages communes</td></tr>
+<tr><td><code>08_Hierarchical_Late_Fusion</code></td><td>Mise en place de la fusion hiérarchique</td></tr>
+<tr><td><code>09_Final_Model_Evaluation</code></td><td>Évaluation finale, intervalles de confiance, erreurs</td></tr>
+<tr><td><code>10_Phishing_Backend_API_Test</code></td><td>Construction et test de l'API</td></tr>
+<tr><td><code>11_Zenodo_Live_URL_Detection</code></td><td>Variables d'URL calculées en direct</td></tr>
+</table>
+<table class="bt">
+<caption>Principaux dossiers et fichiers de l'application</caption>
+<tr><th style="width:42%">Chemin</th><th>Contenu</th></tr>
+<tr><td><code>phishing_backend_test/app.py</code></td><td>API FastAPI et ses routes</td></tr>
+<tr><td><code>phishing_backend_test/model_engine.py</code></td><td>Chargement des modèles, inférence, fusion, explication</td></tr>
+<tr><td><code>phishing_backend_test/url_reputation.py</code></td><td>Couche de réputation de l'URL</td></tr>
+<tr><td><code>phishing_backend_test/fit_fusion.py</code></td><td>Ajustement de a, b, α et des seuils</td></tr>
+<tr><td><code>phishing_backend_test/train_*.py</code></td><td>Réentraînement du modèle d'URL sur le domaine et du modèle de texte v2</td></tr>
+<tr><td><code>phishing_backend_test/Dockerfile</code>, <code>docker-compose.yml</code></td><td>Image et service Docker</td></tr>
+<tr><td><code>model_results/</code>, <code>phish360_output/models/</code></td><td>Modèles entraînés et leurs métriques</td></tr>
+<tr><td><code>hierarchical_fusion_output/</code></td><td>Configuration de la fusion et rapport d'ajustement</td></tr>
+<tr><td><code>index (3).html</code></td><td>Interface web</td></tr>
+<tr><td><code>exemples_test/</code></td><td>Pages d'exemple légitime et phishing</td></tr>
+</table>
+
+<h1 class="chap appendix">Paramètres de référence</h1>
+<table class="bt">
+<caption>Récapitulatif des paramètres du système déployé</caption>
+<tr><th style="width:34%">Élément</th><th>Valeur</th></tr>
+<tr><td>Découpage</td><td>70 / 10 / 20 par domaine enregistrable (xxhash64), graine 42</td></tr>
+<tr><td>GBT URL domaine</td><td>12 variables · maxIter 120 · maxDepth 5 · stepSize 0,1 · subsamplingRate 0,8 · seuil 0,5</td></tr>
+<tr><td>GBT URL lexicale</td><td>10 variables · maxIter 60 · maxDepth 5 · stepSize 0,1 · seuil 0,40</td></tr>
+<tr><td>MobileNetV3-Small</td><td>224 × 224 · normalisation ImageNet · AdamW lr 3·10<sup>−4</sup> · 4 époques · seuil 0,5</td></tr>
+<tr><td>Texte (v2)</td><td>HashingTF 65 536 · IDF · L2 · LR regParam 0,03 · classes pondérées · seuil 0,26</td></tr>
+<tr><td>Fusion</td><td>a = 0,45 · b = 0,05 · α = 0,5</td></tr>
+<tr><td>Seuils par mode</td><td>URL seule 0,64 · URL + capture 0,23 · URL + texte 0,50 · complet 0,36</td></tr>
+<tr><td>Fiabilité du texte</td><td>r = 0,15 + 0,85 · min(1, n / 1 000)</td></tr>
+<tr><td>Règle des seuils</td><td>Rappel maximal avec un taux de fausses alertes ≤ 5 % en validation</td></tr>
+</table>

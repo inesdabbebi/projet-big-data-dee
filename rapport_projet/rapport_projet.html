@@ -1,0 +1,789 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>PhishGuard AI — Rapport de projet</title><style>
+@page { size: A4; margin: 27mm 24mm 26mm 24mm;
+  @top-left { content: "PhishGuard AI"; font: italic 9pt Cambria, serif; color: #333;
+              border-bottom: 0.4pt solid #000; vertical-align: bottom; padding-bottom: 1.5mm; }
+  @top-right { content: "Rapport de projet"; font: italic 9pt Cambria, serif; color: #333;
+              border-bottom: 0.4pt solid #000; vertical-align: bottom; padding-bottom: 1.5mm; }
+  @bottom-center { content: counter(page); font: 10pt Cambria, serif; } }
+@page :first { margin: 0; @top-left { content: none; border: none; } @top-right { content: none; border: none; } @bottom-center { content: none; } }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; }
+body { font-family: Cambria, "Cambria Math", "Times New Roman", serif; font-size: 11pt; line-height: 1.42;
+       color: #000; margin: 0; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+p { margin: 0 0 2.6mm; text-indent: 0; }
+p + p { text-indent: 0; }
+b { font-weight: 700; }
+code, pre { font-family: Consolas, "Courier New", monospace; }
+code { font-size: 9.2pt; hyphens: none; }
+pre { font-size: 8.8pt; background: #f4f4f4; border: 0.4pt solid #bbb; padding: 2.5mm 3.5mm; margin: 2mm 0 3.5mm;
+      white-space: pre-wrap; text-align: left; break-inside: avoid; line-height: 1.35; }
+ul, ol { margin: 0 0 2.8mm; padding-left: 7mm; } li { margin-bottom: 1mm; }
+h1, h2, h3 { hyphens: none; -webkit-hyphens: none; text-align: left; font-weight: 700; break-after: avoid; }
+/* chapitres façon \chapter */
+h1.chap { break-before: page; margin: 18mm 0 12mm; font-size: 24pt; line-height: 1.2; }
+h1.chap .chapnum { display: block; font-size: 17pt; margin-bottom: 5mm; }
+h1.chap.nonum { margin-top: 18mm; }
+h1.chap.abstract { break-before: auto; margin-top: 14mm; }
+h2 { font-size: 14pt; margin: 7mm 0 2.5mm; }
+h3 { font-size: 11.5pt; margin: 5mm 0 2mm; }
+h2 .num, h3 .num { display: inline-block; min-width: 11mm; }
+h3 .num { min-width: 14mm; }
+.chapintro { font-style: italic; margin-bottom: 5mm; }
+/* tableaux façon booktabs */
+table.bt { border-collapse: collapse; margin: 1mm auto 5mm; font-size: 9.8pt; width: 100%;
+           border-top: 1.1pt solid #000; border-bottom: 1.1pt solid #000; break-inside: avoid; line-height: 1.3; }
+table.bt caption { caption-side: top; font-size: 10pt; padding-bottom: 2mm; text-align: center; }
+table.bt th { font-weight: 700; text-align: left; padding: 1.4mm 2mm; border-bottom: 0.6pt solid #000; vertical-align: bottom; }
+table.bt td { padding: 1.1mm 2mm; vertical-align: top; text-align: left; }
+table.bt .num, table.bt th.num { text-align: right; white-space: nowrap; }
+table.bt td.num[colspan] { text-align: center; white-space: normal; }
+.cap-label { font-weight: 700; }
+/* figures */
+figure { margin: 3mm auto 5mm; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figure.w100 img { width: 100%; } figure.w90 img { width: 90%; } figure.w80 img { width: 80%; }
+figure.w75 img { width: 75%; } figure.w62 img { width: 62%; }
+figcaption { font-size: 10pt; margin-top: 2mm; text-align: center; }
+figcaption.sub { font-size: 9.5pt; }
+.fig2-wrap { break-inside: avoid; margin: 3mm 0 5mm; }
+.fig2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: end; }
+.fig2 figure { margin: 0; } .fig2 img { width: 100%; border: 0.4pt solid #999; }
+.fig2cap figcaption { margin-top: 3mm; }
+/* équations */
+.eq { display: flex; align-items: center; margin: 3mm 0 3.5mm; font-family: "Cambria Math", Cambria, serif; font-size: 11.5pt; }
+.eq .eqbody { flex: 1; text-align: center; }
+.eq .eqnum { width: 16mm; text-align: right; font-family: Cambria, serif; font-size: 11pt; }
+/* encadrés */
+.framed { border: 0.6pt solid #000; padding: 3mm 5mm; margin: 2mm 0 4mm; break-inside: avoid; }
+.framed p { margin: 0; font-style: italic; }
+.remark { margin: 2mm 0 4mm; padding: 2.5mm 4mm; border-left: 1.2pt solid #000; background: #f6f6f6; break-inside: avoid; }
+.keywords { margin-top: 4mm; }
+/* page de titre */
+.titlepage { height: 297mm; width: 210mm; padding: 34mm 26mm 26mm; text-align: center; position: relative; }
+.tp-top { font-size: 15pt; font-variant: small-caps; letter-spacing: 0.5px; }
+.tp-top span { font-size: 13pt; }
+.tp-rule-thick { border: 0; border-top: 1.6pt solid #000; margin: 20mm 0 7mm; }
+.tp-rule-thin { border: 0; border-top: 0.6pt solid #000; margin: 7mm 0 0; }
+.tp-title { font-size: 34pt; font-weight: 700; margin-bottom: 5mm; }
+.tp-subtitle { font-size: 15pt; line-height: 1.35; }
+.tp-kind { margin-top: 16mm; font-size: 17pt; font-variant: small-caps; letter-spacing: 1px; }
+.tp-people { width: 100%; margin-top: 34mm; font-size: 12.5pt; line-height: 1.6; }
+.tp-people td { vertical-align: top; width: 50%; }
+.tp-people td:first-child { text-align: left; } .tp-people td:last-child { text-align: right; }
+.sc { font-variant: small-caps; }
+.tp-date { position: absolute; bottom: 28mm; left: 0; right: 0; font-size: 13pt; }
+/* listes */
+.toc-line { hyphens: none; -webkit-hyphens: none; display: flex; align-items: baseline; margin: 0; line-height: 1.55; }
+.toc-line .t { flex: 0 1 auto; padding-right: 1.5mm; }
+.toc-line .dots { flex: 1; border-bottom: 1px dotted #000; margin: 0 1.5mm 1.2mm; min-width: 6mm; }
+.toc-line .p { flex: 0 0 auto; min-width: 7mm; text-align: right; }
+.toc-line.l1 { font-weight: 700; margin-top: 2.6mm; }
+.toc-line.l1 .dots { border-bottom-color: transparent; }
+.toc-line.l2 { padding-left: 8mm; }
+.toc-line .n { display: inline-block; min-width: 10mm; }
+.toc-line.l1 .n { min-width: 8mm; }
+.toc-line.fig .n { min-width: 12mm; }
+table.abbr td { padding: 0.9mm 0; vertical-align: top; } table.abbr td:first-child { width: 26mm; font-weight: 700; }
+ol.biblio { list-style: none; counter-reset: bib; padding-left: 10mm; }
+ol.biblio li { counter-increment: bib; position: relative; margin-bottom: 2.2mm; text-align: left; }
+ol.biblio li::before { content: "[" counter(bib) "]"; position: absolute; left: -10mm; }
+section.front { }
+</style></head><body><!-- ===================================================== PAGE DE GARDE -->
+<section class="titlepage">
+  <div class="tp-top">Projet de fin d'études<br><span>Big Data &amp; Deep Learning</span></div>
+  <hr class="tp-rule-thick">
+  <div class="tp-title">PhishGuard AI</div>
+  <div class="tp-subtitle">Détection multimodale des pages de phishing<br>par fusion tardive hiérarchique de l'URL,<br>de la capture d'écran et du contenu textuel</div>
+  <hr class="tp-rule-thin">
+  <div class="tp-kind">Rapport de projet</div>
+  <table class="tp-people">
+    <tr><td><span class="sc">Réalisé par</span><br>Ines <span class="sc">Dabbebi</span><br>Syrine <span class="sc">Hamdouni</span></td>
+        <td><span class="sc">Encadré par</span><br>Sawsen <span class="sc">Jalel</span><br>Med Nadjib Mehdi <span class="sc">Ben Daoud</span></td></tr>
+  </table>
+  <div class="tp-date">Décembre 2026</div>
+</section>
+
+<!-- ===================================================== REMERCIEMENTS -->
+<section class="front">
+<h1 class="chap nonum notoc">Remerciements</h1>
+<p>Nous remercions sincèrement nos encadrants, Madame Sawsen Jalel et Monsieur Med Nadjib Mehdi Ben Daoud, pour leur disponibilité, leurs conseils et leurs remarques tout au long de ce projet. Leurs questions nous ont poussées à justifier chaque choix technique par une mesure.</p>
+<p>Nous remercions également les membres du jury pour l'intérêt qu'ils portent à notre travail et pour le temps consacré à son évaluation.</p>
+<p>Enfin, nous remercions nos familles et nos proches pour leur soutien constant pendant la réalisation de ce projet.</p>
+</section>
+
+<!-- ===================================================== RESUME -->
+<section class="front">
+<h1 class="chap nonum notoc">Résumé</h1>
+<p>Le phishing consiste à imiter un service de confiance pour voler les identifiants ou les données d'un utilisateur. Les attaquants enregistrent sans cesse de nouveaux domaines et copient fidèlement l'apparence des sites légitimes, si bien qu'aucune source d'information prise seule ne suffit à les détecter. Ce projet propose <b>PhishGuard AI</b>, un système qui analyse trois modalités d'une page web : son adresse (URL), son apparence (capture d'écran) et son contenu (texte).</p>
+<p>Quatre modèles spécialisés sont entraînés sur deux jeux de données publics : deux classifieurs <i>Gradient-Boosted Trees</i> sous Apache Spark MLlib pour l'URL, un réseau convolutif MobileNetV3-Small sous PyTorch pour la capture, et une régression logistique sur TF-IDF pour le texte. Leurs scores sont combinés par une <b>fusion tardive hiérarchique</b> en deux branches, dont les poids et les seuils de décision sont ajustés sur la validation. Le système reste utilisable lorsqu'une ou deux modalités manquent, corrige un biais lié à la longueur des textes et fournit une explication lisible de chaque décision. Il est déployé sous la forme d'une API FastAPI et d'une interface web, dans un conteneur Docker.</p>
+<p>Sur les jeux de test, le modèle de texte atteint une ROC-AUC de 0,991 et un F1 de 0,957 ; la fusion atteint un F1 de 0,884 en mode URL + capture et de 0,944 en mode URL + texte.</p>
+<p class="keywords"><b>Mots-clés :</b> phishing, détection multimodale, fusion tardive, Apache Spark, apprentissage profond, MobileNetV3, TF-IDF, FastAPI, Docker.</p>
+
+<h1 class="chap nonum notoc abstract">Abstract</h1>
+<p>Phishing imitates a trusted service in order to steal a user's credentials or personal data. Attackers constantly register new domains and closely copy the look of legitimate websites, so no single source of information is enough to detect them. This project presents <b>PhishGuard AI</b>, a system that analyses three modalities of a web page: its address (URL), its appearance (screenshot) and its content (text).</p>
+<p>Four specialised models are trained on two public datasets: two Gradient-Boosted Trees classifiers built with Apache Spark MLlib for the URL, a MobileNetV3-Small convolutional network built with PyTorch for the screenshot, and a logistic regression on TF-IDF features for the text. Their scores are combined by a <b>hierarchical late fusion</b> with two branches, whose weights and decision thresholds are tuned on validation data. The system still works when one or two modalities are missing, corrects a text-length bias and explains each decision. It is deployed as a FastAPI service with a web interface, inside a Docker container.</p>
+<p>On the test sets, the text model reaches a ROC-AUC of 0.991 and an F1-score of 0.957; the fusion reaches an F1-score of 0.884 with URL + screenshot and 0.944 with URL + text.</p>
+<p class="keywords"><b>Keywords:</b> phishing, multimodal detection, late fusion, Apache Spark, deep learning, MobileNetV3, TF-IDF, FastAPI, Docker.</p>
+</section>
+
+<!-- ===================================================== LISTES -->
+<section class="front">
+<h1 class="chap nonum notoc">Table des matières</h1>
+<div class="toc-line l1"><span class="t">Introduction générale</span><span class="dots"></span><span class="p">9</span></div><div class="toc-line l1"><span class="t"><span class="n">1</span>Contexte et état de l&#x27;art</span><span class="dots"></span><span class="p">11</span></div><div class="toc-line l2"><span class="t"><span class="n">1.1</span>Le phishing</span><span class="dots"></span><span class="p">11</span></div><div class="toc-line l2"><span class="t"><span class="n">1.2</span>Approches de détection</span><span class="dots"></span><span class="p">12</span></div><div class="toc-line l2"><span class="t"><span class="n">1.3</span>Fusion multimodale</span><span class="dots"></span><span class="p">12</span></div><div class="toc-line l2"><span class="t"><span class="n">1.4</span>Positionnement du projet</span><span class="dots"></span><span class="p">13</span></div><div class="toc-line l1"><span class="t"><span class="n">2</span>Données et préparation</span><span class="dots"></span><span class="p">14</span></div><div class="toc-line l2"><span class="t"><span class="n">2.1</span>Jeu de données Zenodo V2.0</span><span class="dots"></span><span class="p">14</span></div><div class="toc-line l2"><span class="t"><span class="n">2.2</span>Jeu de données Phish360</span><span class="dots"></span><span class="p">14</span></div><div class="toc-line l2"><span class="t"><span class="n">2.3</span>Découpage sans fuite de données</span><span class="dots"></span><span class="p">15</span></div><div class="toc-line l2"><span class="t"><span class="n">2.4</span>Préparation avec Apache Spark</span><span class="dots"></span><span class="p">15</span></div><div class="toc-line l1"><span class="t"><span class="n">3</span>Modèles par modalité</span><span class="dots"></span><span class="p">17</span></div><div class="toc-line l2"><span class="t"><span class="n">3.1</span>Démarche commune</span><span class="dots"></span><span class="p">17</span></div><div class="toc-line l2"><span class="t"><span class="n">3.2</span>URL Zenodo : Gradient-Boosted Trees sur le domaine</span><span class="dots"></span><span class="p">17</span></div><div class="toc-line l2"><span class="t"><span class="n">3.3</span>URL Phish360 : GBT lexical</span><span class="dots"></span><span class="p">19</span></div><div class="toc-line l2"><span class="t"><span class="n">3.4</span>Capture d&#x27;écran : MobileNetV3-Small</span><span class="dots"></span><span class="p">20</span></div><div class="toc-line l2"><span class="t"><span class="n">3.5</span>Texte : TF-IDF et régression logistique</span><span class="dots"></span><span class="p">22</span></div><div class="toc-line l2"><span class="t"><span class="n">3.6</span>Synthèse des quatre modèles</span><span class="dots"></span><span class="p">23</span></div><div class="toc-line l1"><span class="t"><span class="n">4</span>Fusion multimodale</span><span class="dots"></span><span class="p">24</span></div><div class="toc-line l2"><span class="t"><span class="n">4.1</span>Choix de la stratégie</span><span class="dots"></span><span class="p">24</span></div><div class="toc-line l2"><span class="t"><span class="n">4.2</span>Formules de la fusion hiérarchique</span><span class="dots"></span><span class="p">25</span></div><div class="toc-line l2"><span class="t"><span class="n">4.3</span>Réglage des poids a, b et α</span><span class="dots"></span><span class="p">25</span></div><div class="toc-line l2"><span class="t"><span class="n">4.4</span>Seuils de décision par mode</span><span class="dots"></span><span class="p">26</span></div><div class="toc-line l2"><span class="t"><span class="n">4.5</span>Fiabilité des textes courts</span><span class="dots"></span><span class="p">27</span></div><div class="toc-line l2"><span class="t"><span class="n">4.6</span>Couche de réputation de l&#x27;URL</span><span class="dots"></span><span class="p">27</span></div><div class="toc-line l2"><span class="t"><span class="n">4.7</span>Exemple de calcul complet</span><span class="dots"></span><span class="p">28</span></div><div class="toc-line l1"><span class="t"><span class="n">5</span>Architecture logicielle et déploiement</span><span class="dots"></span><span class="p">29</span></div><div class="toc-line l2"><span class="t"><span class="n">5.1</span>Vue d&#x27;ensemble</span><span class="dots"></span><span class="p">29</span></div><div class="toc-line l2"><span class="t"><span class="n">5.2</span>Conteneur Docker</span><span class="dots"></span><span class="p">30</span></div><div class="toc-line l2"><span class="t"><span class="n">5.3</span>Routes de l&#x27;API</span><span class="dots"></span><span class="p">31</span></div><div class="toc-line l2"><span class="t"><span class="n">5.4</span>Moteur d&#x27;inférence</span><span class="dots"></span><span class="p">31</span></div><div class="toc-line l2"><span class="t"><span class="n">5.5</span>Interface web</span><span class="dots"></span><span class="p">31</span></div><div class="toc-line l1"><span class="t"><span class="n">6</span>Évaluation et expérimentations</span><span class="dots"></span><span class="p">33</span></div><div class="toc-line l2"><span class="t"><span class="n">6.1</span>Performances de la fusion par mode</span><span class="dots"></span><span class="p">33</span></div><div class="toc-line l2"><span class="t"><span class="n">6.2</span>Contrôle sur des URL réelles</span><span class="dots"></span><span class="p">34</span></div><div class="toc-line l2"><span class="t"><span class="n">6.3</span>Cas d&#x27;étude : ChatGPT et son clone</span><span class="dots"></span><span class="p">34</span></div><div class="toc-line l2"><span class="t"><span class="n">6.4</span>Démonstration : boutique Horizon Books</span><span class="dots"></span><span class="p">35</span></div><div class="toc-line l2"><span class="t"><span class="n">6.5</span>Discussion</span><span class="dots"></span><span class="p">35</span></div><div class="toc-line l1"><span class="t">Conclusion générale et perspectives</span><span class="dots"></span><span class="p">37</span></div><div class="toc-line l1"><span class="t">Bibliographie</span><span class="dots"></span><span class="p">38</span></div><div class="toc-line l1"><span class="t"><span class="n">A</span>Organisation du dépôt</span><span class="dots"></span><span class="p">39</span></div><div class="toc-line l1"><span class="t"><span class="n">B</span>Paramètres de référence</span><span class="dots"></span><span class="p">40</span></div>
+</section>
+<section class="front">
+<h1 class="chap nonum notoc">Liste des figures</h1>
+<div class="toc-line l2 fig"><span class="t"><span class="n">3.1</span>F1 de validation des modèles d&#x27;URL Zenodo (n = 7 191)</span><span class="dots"></span><span class="p">17</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.2</span>Courbe ROC de test du modèle d&#x27;URL sur le domaine</span><span class="dots"></span><span class="p">19</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.3</span>Courbe ROC de test du modèle d&#x27;URL lexicale</span><span class="dots"></span><span class="p">20</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.4</span>Taille des réseaux convolutifs candidats (millions de paramètres)</span><span class="dots"></span><span class="p">20</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.5</span>Courbes d&#x27;apprentissage de MobileNetV3-Small</span><span class="dots"></span><span class="p">21</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.6</span>Courbe ROC de test du modèle visuel</span><span class="dots"></span><span class="p">21</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.7</span>PR-AUC de validation selon la régularisation du modèle de texte</span><span class="dots"></span><span class="p">22</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.8</span>ROC-AUC et F1 de test des quatre modèles</span><span class="dots"></span><span class="p">23</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.1</span>ROC-AUC de test des stratégies de fusion</span><span class="dots"></span><span class="p">24</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.2</span>ROC-AUC de validation selon la valeur de chaque poids</span><span class="dots"></span><span class="p">26</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">5.1</span>Architecture globale de PhishGuard AI</span><span class="dots"></span><span class="p">29</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">5.2</span>Formulaire d&#x27;analyse de l&#x27;interface, avec les quatre modèles actifs</span><span class="dots"></span><span class="p">32</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">6.1</span>F1 de test selon le seuil et la couche de réputation</span><span class="dots"></span><span class="p">33</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">6.2</span>Captures d&#x27;écran des deux pages analysées</span><span class="dots"></span><span class="p">34</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">6.3</span>Score de chaque modèle pour les deux pages (mode complet, seuil 0,36)</span><span class="dots"></span><span class="p">34</span></div>
+</section>
+<section class="front">
+<h1 class="chap nonum notoc">Liste des tableaux</h1>
+<div class="toc-line l2 fig"><span class="t"><span class="n">1.1</span>Familles de méthodes de détection du phishing</span><span class="dots"></span><span class="p">12</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">2.1</span>Caractéristiques du jeu Zenodo V2.0 après audit</span><span class="dots"></span><span class="p">14</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">2.2</span>Caractéristiques du jeu Phish360</span><span class="dots"></span><span class="p">15</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">2.3</span>Rôle des trois partitions</span><span class="dots"></span><span class="p">15</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">2.4</span>Effectifs réels de chaque partition</span><span class="dots"></span><span class="p">15</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">2.5</span>Configuration d&#x27;Apache Spark</span><span class="dots"></span><span class="p">16</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.1</span>Comparaison des modèles d&#x27;URL Zenodo en validation</span><span class="dots"></span><span class="p">18</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.2</span>Variables du modèle d&#x27;URL sur le domaine</span><span class="dots"></span><span class="p">18</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.3</span>Hyperparamètres et résultats du GBT d&#x27;URL sur le domaine (seuil 0,5)</span><span class="dots"></span><span class="p">18</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.4</span>Comparaison des modèles d&#x27;URL Phish360 en validation (n = 1 468)</span><span class="dots"></span><span class="p">19</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.5</span>Variables, hyperparamètres et résultats de test du GBT lexical</span><span class="dots"></span><span class="p">19</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.6</span>Configuration de l&#x27;entraînement de MobileNetV3-Small</span><span class="dots"></span><span class="p">20</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.7</span>Résultats de MobileNetV3-Small (seuil 0,5)</span><span class="dots"></span><span class="p">21</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.8</span>Comparaison des deux versions du modèle de texte</span><span class="dots"></span><span class="p">22</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.9</span>Résultats de test du modèle de texte (version 2)</span><span class="dots"></span><span class="p">23</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">3.10</span>Résultats de test des quatre modèles</span><span class="dots"></span><span class="p">23</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.1</span>Comparaison qualitative des stratégies de fusion</span><span class="dots"></span><span class="p">24</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.2</span>ROC-AUC de test de quatre stratégies de fusion</span><span class="dots"></span><span class="p">25</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.3</span>Poids effectifs de chaque modèle selon le mode (a = 0,45 ; b = 0,05 ; α = 0,5)</span><span class="dots"></span><span class="p">25</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.4</span>ROC-AUC de validation aux extrémités et à l&#x27;optimum de chaque poids</span><span class="dots"></span><span class="p">26</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.5</span>Seuils de décision retenus</span><span class="dots"></span><span class="p">27</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.6</span>Effet de la règle de fiabilité sur le poids de l&#x27;URL lexicale</span><span class="dots"></span><span class="p">27</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.7</span>Règles de la couche de réputation</span><span class="dots"></span><span class="p">27</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.8</span>Effet de la couche de réputation sur le F1 de test</span><span class="dots"></span><span class="p">28</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">4.9</span>Calcul détaillé pour le faux ChatGPT (mode complet)</span><span class="dots"></span><span class="p">28</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">5.1</span>Pile technologique</span><span class="dots"></span><span class="p">30</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">5.2</span>Routes exposées par l&#x27;API FastAPI</span><span class="dots"></span><span class="p">31</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">6.1</span>Résultats de test du système selon le mode d&#x27;analyse</span><span class="dots"></span><span class="p">33</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">6.2</span>Exemples du contrôle sur URL réelles</span><span class="dots"></span><span class="p">34</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">6.3</span>Scores obtenus pour la page légitime et son clone</span><span class="dots"></span><span class="p">35</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">6.4</span>Résultats de la démonstration Horizon Books (seuil 0,36)</span><span class="dots"></span><span class="p">35</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">A.1</span>Notebooks du projet, dans l&#x27;ordre d&#x27;exécution</span><span class="dots"></span><span class="p">39</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">A.2</span>Principaux dossiers et fichiers de l&#x27;application</span><span class="dots"></span><span class="p">39</span></div><div class="toc-line l2 fig"><span class="t"><span class="n">B.1</span>Récapitulatif des paramètres du système déployé</span><span class="dots"></span><span class="p">40</span></div>
+</section>
+<section class="front" id="last-front">
+<h1 class="chap nonum notoc">Liste des abréviations</h1>
+<table class="abbr">
+<tr><td>API</td><td>Application Programming Interface (interface de programmation)</td></tr>
+<tr><td>AUC</td><td>Area Under the Curve (aire sous la courbe)</td></tr>
+<tr><td>CNN</td><td>Convolutional Neural Network (réseau de neurones convolutif)</td></tr>
+<tr><td>CPU</td><td>Central Processing Unit (processeur)</td></tr>
+<tr><td>CSV</td><td>Comma-Separated Values</td></tr>
+<tr><td>F1</td><td>Moyenne harmonique de la précision et du rappel</td></tr>
+<tr><td>FN / FP</td><td>Faux négatifs / faux positifs</td></tr>
+<tr><td>GBT</td><td>Gradient-Boosted Trees (arbres de décision boostés par gradient)</td></tr>
+<tr><td>HTML</td><td>HyperText Markup Language</td></tr>
+<tr><td>JSON</td><td>JavaScript Object Notation</td></tr>
+<tr><td>LR</td><td>Logistic Regression (régression logistique)</td></tr>
+<tr><td>MLlib</td><td>Bibliothèque d'apprentissage automatique d'Apache Spark</td></tr>
+<tr><td>PR</td><td>Precision-Recall (précision-rappel)</td></tr>
+<tr><td>RF</td><td>Random Forest (forêt aléatoire)</td></tr>
+<tr><td>ROC</td><td>Receiver Operating Characteristic</td></tr>
+<tr><td>SHA-256</td><td>Secure Hash Algorithm, empreinte de 256 bits</td></tr>
+<tr><td>TF-IDF</td><td>Term Frequency – Inverse Document Frequency</td></tr>
+<tr><td>URL</td><td>Uniform Resource Locator (adresse web)</td></tr>
+<tr><td>VN / VP</td><td>Vrais négatifs / vrais positifs</td></tr>
+</table>
+</section>
+
+<!-- ===================================================== INTRODUCTION -->
+<h1 class="chap nonum">Introduction générale</h1>
+<p>Le phishing (ou hameçonnage) reste l'une des attaques les plus répandues sur Internet. Son principe est simple : un attaquant crée une page qui imite un service connu (une banque, une messagerie, une boutique ou un outil d'intelligence artificielle), puis attire la victime sur cette page par un lien envoyé par e-mail, SMS ou réseau social. La victime, en confiance, saisit son identifiant, son mot de passe ou ses coordonnées bancaires, qui sont récupérés par l'attaquant. Les rapports du groupe de travail <i>Anti-Phishing Working Group</i> montrent que ce type d'attaque se compte par centaines de milliers chaque trimestre [11].</p>
+<p>La difficulté de la détection vient de deux tactiques des attaquants. D'une part, ils enregistrent continuellement de nouveaux noms de domaine, ce qui rend les listes noires toujours en retard. D'autre part, ils copient fidèlement l'apparence et les textes des sites légitimes. Chaque méthode classique ne voit donc qu'une partie de la page : un modèle d'URL ignore l'apparence, un modèle visuel ne lit pas l'adresse, et un modèle de texte ne voit pas le domaine réel qui héberge la page.</p>
+
+<h2 class="nonum">Problématique</h2>
+<div class="framed"><p>Comment combiner l'URL, la capture d'écran et le texte d'une page web pour détecter le phishing de manière fiable et explicable, tout en restant utilisable lorsque l'une ou plusieurs de ces informations sont absentes ?</p></div>
+
+<h2 class="nonum">Objectifs</h2>
+<p>Pour répondre à cette question, le projet s'est fixé quatre objectifs :</p>
+<ol>
+<li><b>Concevoir</b> un modèle spécialisé par modalité, chacun choisi après comparaison avec d'autres candidats ;</li>
+<li><b>Fusionner</b> les scores de ces modèles selon les informations réellement disponibles, avec des poids justifiés par des mesures ;</li>
+<li><b>Évaluer</b> le système sans fuite de données : découpage par domaine, décisions prises sur la validation, jeu de test utilisé une seule fois ;</li>
+<li><b>Déployer</b> le système sous une forme utilisable : une API, une interface web explicable et un environnement Docker reproductible.</li>
+</ol>
+
+<h2 class="nonum">Contributions</h2>
+<ul>
+<li>Une chaîne de préparation des données sous Apache Spark, avec un découpage <i>par domaine enregistrable</i> et des audits anti-fuite.</li>
+<li>Quatre modèles comparés et sélectionnés en validation, dont un modèle d'URL corrigé pour ne pas apprendre un raccourci propre au jeu Zenodo, et un modèle de texte corrigé d'un biais lié à la longueur des pages.</li>
+<li>Une fusion tardive hiérarchique en deux branches, des seuils de décision propres à chaque combinaison de modalités, une règle de fiabilité des textes courts et une couche de réputation de l'URL.</li>
+<li>Une application complète (API FastAPI, interface web, Docker) qui explique chaque décision.</li>
+</ul>
+
+<h2 class="nonum">Organisation du rapport</h2>
+<p>Le chapitre 1 présente le phishing et les principales approches de détection. Le chapitre 2 décrit les données et leur préparation avec Apache Spark. Le chapitre 3 détaille les quatre modèles et leurs résultats. Le chapitre 4 présente la fusion multimodale et le réglage de ses paramètres. Le chapitre 5 décrit l'architecture logicielle et le déploiement. Le chapitre 6 rassemble l'évaluation finale et les cas d'usage. Une conclusion résume le travail, ses limites et ses perspectives.</p>
+
+<!-- ===================================================== CHAPITRE 1 -->
+<h1 class="chap"><span class="chapnum">Chapitre 1</span>Contexte et état de l'art</h1>
+<p class="chapintro">Ce chapitre définit le phishing, décrit le déroulement d'une attaque et passe en revue les grandes familles de méthodes de détection, ainsi que les stratégies de fusion multimodale qui ont guidé nos choix.</p>
+
+<h2><span class="num">1.1</span>Le phishing</h2>
+<h3><span class="num">1.1.1</span>Définition</h3>
+<p>Le phishing est une attaque d'ingénierie sociale dans laquelle l'attaquant se fait passer pour un tiers de confiance afin d'obtenir des informations sensibles. Sur le web, il prend la forme d'une page frauduleuse qui reproduit l'apparence d'un service réel. Les cibles les plus fréquentes sont les banques, les services de messagerie, les plateformes de paiement, les boutiques en ligne et, plus récemment, les outils d'intelligence artificielle.</p>
+<h3><span class="num">1.1.2</span>Déroulement d'une attaque</h3>
+<p>Une attaque suit généralement trois étapes :</p>
+<ol>
+<li><b>L'appât</b> : la victime reçoit un lien piégé, souvent accompagné d'un message d'urgence (« votre compte est bloqué », « votre commande est en attente »).</li>
+<li><b>La fausse page</b> : le lien mène à un site qui imite le vrai service, hébergé sur un domaine proche du domaine officiel, sur un sous-domaine aléatoire d'un hébergeur, ou sur un site légitime compromis.</li>
+<li><b>La collecte</b> : les identifiants saisis dans le formulaire sont envoyés à l'attaquant, puis la victime est souvent redirigée vers le vrai site pour ne rien remarquer.</li>
+</ol>
+<h3><span class="num">1.1.3</span>Conséquences</h3>
+<p>Les conséquences touchent les personnes comme les organisations : comptes compromis, fraude financière, fuite de données personnelles, et point d'entrée pour des attaques plus larges contre une entreprise. La durée de vie d'une page de phishing est courte, souvent de quelques heures à quelques jours, ce qui oblige la détection à fonctionner sur des pages jamais vues auparavant.</p>
+
+<h2><span class="num">1.2</span>Approches de détection</h2>
+<table class="bt">
+<caption><span class="cap-label">Tableau 1.1</span> – Familles de méthodes de détection du phishing</caption>
+<tr><th style="width:22%">Approche</th><th style="width:40%">Principe</th><th>Limite principale</th></tr>
+<tr><td>Listes noires</td><td>Comparer l'URL à une base d'adresses déjà signalées.</td><td>Ne connaissent pas les URL nouvellement créées.</td></tr>
+<tr><td>Règles heuristiques</td><td>Repérer des indices connus (adresse IP, « @ », nombreux tirets).</td><td>Faciles à contourner, nombreuses fausses alertes.</td></tr>
+<tr><td>Apprentissage sur l'URL</td><td>Apprendre à partir de caractéristiques lexicales de l'adresse.</td><td>Ignore l'apparence et le contenu de la page.</td></tr>
+<tr><td>Analyse visuelle</td><td>Classer la capture d'écran avec un réseau convolutif.</td><td>Ne lit ni l'URL ni le texte ; un clone fidèle ressemble à l'original.</td></tr>
+<tr><td>Analyse du contenu</td><td>Classer le texte ou le HTML de la page.</td><td>Ne voit pas le domaine réel ; sensible aux pages très courtes.</td></tr>
+<tr><td>Approches multimodales</td><td>Combiner plusieurs de ces sources.</td><td>Demandent des données et une méthode de combinaison adaptées.</td></tr>
+</table>
+<h3><span class="num">1.2.1</span>Analyse de l'URL</h3>
+<p>L'URL est disponible avant même le chargement de la page, ce qui en fait la source la plus rapide. Les caractéristiques lexicales classiques sont la longueur de l'adresse, le nombre de points, de tirets et de chiffres, la présence d'une adresse IP, le nombre de sous-domaines ou l'entropie des caractères. Les méthodes d'ensemble à base d'arbres, comme les <i>Gradient-Boosted Trees</i> [1], sont bien adaptées à ces variables tabulaires car elles capturent des interactions non linéaires sans normalisation préalable.</p>
+<h3><span class="num">1.2.2</span>Analyse visuelle</h3>
+<p>Une page de phishing doit ressembler à l'original pour tromper la victime ; sa capture d'écran contient donc des indices visuels : formulaire de connexion isolé, page presque vide, logo copié. Les réseaux convolutifs pré-entraînés sur ImageNet [8] permettent d'exploiter ces indices par apprentissage par transfert, même avec quelques milliers d'images. Les architectures légères comme MobileNetV3 [2] rendent cette analyse possible sur un simple processeur.</p>
+<h3><span class="num">1.2.3</span>Analyse du contenu textuel</h3>
+<p>Le texte d'une page de phishing contient un vocabulaire caractéristique : urgence, vérification de compte, paiement, connexion. La représentation TF-IDF [5] associée à un classifieur linéaire reste une base solide : rapide, robuste avec peu de données et interprétable, puisque la contribution de chaque mot au score peut être lue directement.</p>
+
+<h2><span class="num">1.3</span>Fusion multimodale</h2>
+<p>Lorsque plusieurs sources sont disponibles, trois stratégies de combinaison sont classiquement distinguées [6] :</p>
+<ul>
+<li>la <b>fusion précoce</b> (<i>early fusion</i>), qui concatène les variables de toutes les modalités avant d'entraîner un modèle unique ;</li>
+<li>le <b>stacking</b> [9], qui entraîne un méta-modèle sur les scores des modèles de base ;</li>
+<li>la <b>fusion tardive</b> (<i>late fusion</i>), qui combine directement les scores par une règle, par exemple une moyenne pondérée.</li>
+</ul>
+<p>La fusion précoce et le stacking exigent des exemples où toutes les modalités sont observées ensemble. La fusion tardive, au contraire, combine des modèles entraînés séparément et tolère l'absence d'une modalité. Ce point est décisif dans notre cas, comme le montre le chapitre 2 : aucun jeu de données disponible ne contient à la fois l'URL, la capture et le texte d'une même page.</p>
+
+<h2><span class="num">1.4</span>Positionnement du projet</h2>
+<p>PhishGuard AI se situe dans la famille des approches multimodales. Son originalité tient à trois points : une fusion organisée en hiérarchie qui respecte la structure des données disponibles, des paramètres de fusion et des seuils tous ajustés sur des données de validation, et une attention particulière aux biais des jeux de données (raccourci du chemin dans les URL, raccourci de la longueur dans les textes), qui faussent les scores s'ils ne sont pas corrigés.</p>
+
+<!-- ===================================================== CHAPITRE 2 -->
+<h1 class="chap"><span class="chapnum">Chapitre 2</span>Données et préparation</h1>
+<p class="chapintro">Ce chapitre présente les deux jeux de données utilisés, leurs particularités, la méthode de découpage retenue pour éviter toute fuite d'information et la chaîne de préparation réalisée avec Apache Spark.</p>
+
+<h2><span class="num">2.1</span>Jeu de données Zenodo V2.0</h2>
+<p>Le jeu Zenodo V2.0 [12] fournit des URL étiquetées (phishing ou légitime) et des captures d'écran de pages. Il alimente la <b>branche Zenodo</b> du système : le modèle d'URL sur le domaine et le modèle visuel. L'association entre une URL et sa capture n'étant pas fournie de manière fiable, elle a été reconstruite à partir des noms de fichiers, sans visiter les sites (notebook 00) : correspondance exacte d'abord, puis par préfixe lorsqu'il est unique, avec contrôle de l'intégrité de chaque image.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 2.1</span> – Caractéristiques du jeu Zenodo V2.0 après audit</caption>
+<tr><th>Élément</th><th class="num">Valeur</th></tr>
+<tr><td>URL (toutes uniques)</td><td class="num">60 000</td></tr>
+<tr><td>dont phishing / légitimes</td><td class="num">31 641 / 28 359</td></tr>
+<tr><td>Fichiers de captures vérifiés</td><td class="num">21 311</td></tr>
+<tr><td>Associations exactes / par préfixe / ambiguës / non trouvées</td><td class="num">16 259 / 1 918 / 2 989 / 143</td></tr>
+<tr><td>Paires candidates / vérifiées / lignes en conflit</td><td class="num">18 177 / 17 650 / 580</td></tr>
+<tr><td>Doublons d'images écartés (empreinte SHA-256)</td><td class="num">2 819</td></tr>
+<tr><td>Paires URL + capture retenues</td><td class="num">12 932</td></tr>
+</table>
+<div class="remark"><b>Particularité importante.</b> Dans Zenodo, les URL légitimes sont toutes des pages d'accueil sans chemin (par exemple <code>https://pwc.com</code>) : 0 % d'entre elles ont un chemin ou des paramètres, contre 83 % des URL de phishing. Un modèle entraîné sur l'URL complète apprend donc la règle « un chemin signifie phishing », qui est fausse sur le web réel. Ce constat explique le choix du modèle d'URL déployé, présenté au chapitre 3.</div>
+
+<h2><span class="num">2.2</span>Jeu de données Phish360</h2>
+<p>Le jeu Phish360 [13] fournit, pour chaque page, son URL et son contenu HTML, dont le texte visible est extrait avec BeautifulSoup et limité à 20 000 caractères. Il alimente la <b>branche Phish360</b> : le modèle d'URL lexicale et le modèle de texte.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 2.2</span> – Caractéristiques du jeu Phish360</caption>
+<tr><th>Élément</th><th class="num">Valeur</th></tr>
+<tr><td>Pages</td><td class="num">10 748</td></tr>
+<tr><td>dont phishing / légitimes</td><td class="num">4 332 / 6 416</td></tr>
+<tr><td>Textes en français dans l'entraînement</td><td class="num">371 / 7 793 (4,8 %)</td></tr>
+</table>
+<p>L'étude d'intégration des deux jeux (notebook 07) a montré qu'<b>aucune page</b> ne possède à la fois une URL, une capture et un texte. Cette contrainte impose une fusion tardive plutôt qu'un modèle unique entraîné sur les trois modalités, et elle structure toute l'architecture : chaque paramètre de fusion est ajusté sur le seul jeu qui contient les deux modèles qu'il combine.</p>
+
+<h2><span class="num">2.3</span>Découpage sans fuite de données</h2>
+<h3><span class="num">2.3.1</span>Principe</h3>
+<p>Un découpage ligne par ligne placerait des pages d'un même site à la fois dans l'entraînement et dans le test. Le modèle apprendrait alors à reconnaître le site lui-même plutôt que les signes du phishing, et les scores de test seraient artificiellement élevés. Le découpage est donc réalisé sur le <b>domaine enregistrable</b> (par exemple <code>paypal.com</code> pour <code>login.paypal.com</code>), haché avec la fonction <code>xxhash64</code> : chaque domaine appartient à une seule partition. Le contrôle final donne <b>0 domaine commun</b> entre les partitions.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 2.3</span> – Rôle des trois partitions</caption>
+<tr><th style="width:18%">Partition</th><th style="width:10%" class="num">Part</th><th>Rôle</th></tr>
+<tr><td>Entraînement</td><td class="num">70 %</td><td>Apprendre les paramètres des modèles.</td></tr>
+<tr><td>Validation</td><td class="num">10 %</td><td>Toutes les décisions : choix des modèles, hyperparamètres, poids de fusion, seuils, règles de fiabilité.</td></tr>
+<tr><td>Test</td><td class="num">20 %</td><td>Mesure finale, une seule fois, sur des données jamais utilisées pour décider.</td></tr>
+</table>
+<table class="bt">
+<caption><span class="cap-label">Tableau 2.4</span> – Effectifs réels de chaque partition</caption>
+<tr><th>Jeu</th><th class="num">Entraînement</th><th class="num">Validation</th><th class="num">Test</th></tr>
+<tr><td>Zenodo, URL</td><td class="num">37 429</td><td class="num">7 191</td><td class="num">15 380</td></tr>
+<tr><td>Zenodo, paires URL + capture</td><td class="num">9 061</td><td class="num">1 313</td><td class="num">2 558</td></tr>
+<tr><td>Phish360</td><td class="num">7 793</td><td class="num">1 468</td><td class="num">1 487</td></tr>
+</table>
+<p>Les proportions réelles s'écartent légèrement de 70/10/20, car l'unité de découpage est le domaine et non la ligne. Le choix de 70/10/20 garde assez d'exemples pour l'apprentissage, une validation suffisante pour comparer des modèles et ajuster quelques coefficients, et un test assez grand pour des mesures stables (15 380 URL pour Zenodo).</p>
+
+<h2><span class="num">2.4</span>Préparation avec Apache Spark</h2>
+<p>La préparation est réalisée avec Apache Spark [3] et sa bibliothèque MLlib [4], en mode local. Spark n'est pas indispensable pour la taille actuelle des données (moins de 1 Go hors images), mais il apporte deux avantages : un même <code>PipelineModel</code> enchaîne le prétraitement et le modèle, de l'entraînement jusqu'à l'API, et la chaîne peut passer à l'échelle sans réécriture.</p>
+<ol>
+<li><b>Chargement</b> des fichiers CSV, des chemins d'images et des fichiers Parquet ;</li>
+<li><b>Nettoyage</b> : suppression des doublons, filtrage des lignes invalides, normalisation des URL ;</li>
+<li><b>Étiquettes</b> : contrôle de cohérence et conversion en <code>label_num</code> (0 = légitime, 1 = phishing), suppression des étiquettes contradictoires ;</li>
+<li><b>Variables</b> : caractéristiques lexicales des URL et texte destiné au TF-IDF ;</li>
+<li><b>Anti-fuite</b> : doublons d'images par empreinte SHA-256 et domaines partagés entre partitions ;</li>
+<li><b>Découpage</b> par domaine et sauvegarde de chaque partition au format Parquet.</li>
+</ol>
+<table class="bt">
+<caption><span class="cap-label">Tableau 2.5</span> – Configuration d'Apache Spark</caption>
+<tr><th>Paramètre</th><th>Valeur</th><th>Justification</th></tr>
+<tr><td>Mode</td><td><code>local[2]</code></td><td>Volume modeste, pas besoin de cluster.</td></tr>
+<tr><td>Mémoire du driver</td><td>2 à 3 Go</td><td>Vecteurs TF-IDF de 65 536 dimensions.</td></tr>
+<tr><td>Transformations</td><td>Fonctions Spark SQL natives</td><td>Plus rapides et reproductibles que des fonctions Python ligne par ligne.</td></tr>
+<tr><td>Sortie des modèles</td><td><code>PipelineModel</code></td><td>Prétraitement identique à l'entraînement et dans l'API.</td></tr>
+<tr><td>Graine aléatoire</td><td>42</td><td>Résultats reproductibles.</td></tr>
+</table>
+<!-- ===================================================== CHAPITRE 3 -->
+<h1 class="chap"><span class="chapnum">Chapitre 3</span>Modèles par modalité</h1>
+<p class="chapintro">Ce chapitre présente les quatre modèles du système. Pour chacun, nous décrivons les candidats comparés, la justification du choix, les hyperparamètres retenus et les résultats sur le jeu de test.</p>
+
+<h2><span class="num">3.1</span>Démarche commune</h2>
+<p>Les quatre modèles suivent la même démarche : plusieurs candidats sont entraînés sur la partition d'entraînement, comparés sur la validation avec une métrique adaptée, puis le modèle retenu est évalué <b>une seule fois</b> sur le test. Les métriques utilisées sont définies ci-dessous, où VP, FP, VN et FN désignent les vrais positifs, faux positifs, vrais négatifs et faux négatifs (la classe positive est le phishing).</p>
+<div class="eq"><span class="eqnum"></span><span class="eqbody">Précision = VP / (VP + FP) &nbsp;&nbsp;&nbsp;&nbsp; Rappel = VP / (VP + FN) &nbsp;&nbsp;&nbsp;&nbsp; F1 = 2 · Précision · Rappel / (Précision + Rappel)</span><span class="eqnum">(3.1)</span></div>
+<p>La <b>ROC-AUC</b> mesure la probabilité qu'une page de phishing tirée au hasard reçoive un score plus élevé qu'une page légitime ; elle ne dépend pas du seuil de décision. La <b>PR-AUC</b> résume la courbe précision-rappel et reste informative lorsque les classes sont déséquilibrées.</p>
+
+<h2><span class="num">3.2</span>URL Zenodo : Gradient-Boosted Trees sur le domaine</h2>
+<h3><span class="num">3.2.1</span>Comparaison des algorithmes</h3>
+<p>Trois algorithmes de Spark MLlib ont été comparés (régression logistique, forêt aléatoire, <i>Gradient-Boosted Trees</i>), avec deux jeux de variables : lexicales seules, et lexicales complétées de variables réseau (DNS). La sélection s'est faite sur le F1 de validation.</p>
+<figure class="w75"><img src="../rapport_technique/fig/url_zenodo_cmp.png"><figcaption><span class="cap-label">Figure 3.1</span> – F1 de validation des modèles d'URL Zenodo (n = 7 191)</figcaption></figure>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.1</span> – Comparaison des modèles d'URL Zenodo en validation</caption>
+<tr><th>Expérience</th><th class="num">Précision</th><th class="num">Rappel</th><th class="num">F1</th><th class="num">ROC-AUC</th><th class="num">Durée</th></tr>
+<tr><td>GBT · lexical + réseau</td><td class="num">0,999</td><td class="num">0,988</td><td class="num"><b>0,993</b></td><td class="num">0,999</td><td class="num">21 s</td></tr>
+<tr><td>GBT · lexical</td><td class="num">0,997</td><td class="num">0,986</td><td class="num"><b>0,991</b></td><td class="num">0,997</td><td class="num">23 s</td></tr>
+<tr><td>RF · lexical + réseau</td><td class="num">0,997</td><td class="num">0,975</td><td class="num">0,986</td><td class="num">0,998</td><td class="num">6 s</td></tr>
+<tr><td>LR · lexical</td><td class="num">0,994</td><td class="num">0,943</td><td class="num">0,968</td><td class="num">0,986</td><td class="num">48 s</td></tr>
+<tr><td>RF · lexical</td><td class="num">0,995</td><td class="num">0,940</td><td class="num">0,967</td><td class="num">0,996</td><td class="num">23 s</td></tr>
+<tr><td>LR · lexical + réseau</td><td class="num">0,990</td><td class="num">0,937</td><td class="num">0,963</td><td class="num">0,985</td><td class="num">5 s</td></tr>
+</table>
+<p>Le GBT obtient le meilleur F1 avec les deux jeux de variables. Il capte les interactions non linéaires entre variables (longueur, tirets, chiffres) et il est natif dans Spark MLlib, donc déployable avec le même pipeline que l'entraînement. Les variables réseau n'étant pas calculables en direct dans l'API, le modèle déployé n'utilise que des variables lexicales.</p>
+
+<h3><span class="num">3.2.2</span>Modèle déployé : variables calculées sur le domaine</h3>
+<p>Ces scores très élevés s'expliquent en grande partie par le raccourci décrit au chapitre 2 : la présence d'un chemin dans l'URL suffit presque à reconnaître le phishing dans Zenodo. Sur des URL réelles, ce raccourci est désastreux : la page <code>https://github.com/torvalds/linux</code> recevait par exemple un score de 0,97. Le modèle déployé calcule donc ses 12 variables uniquement sur l'<b>origine</b> de l'URL (<code>schéma://hôte</code>), sans chemin ni paramètres. Le chemin est analysé par le modèle d'URL Phish360 et par la couche de réputation.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.2</span> – Variables du modèle d'URL sur le domaine</caption>
+<tr><th style="width:28%">Variable</th><th>Description</th></tr>
+<tr><td><code>entropy</code></td><td>Entropie de Shannon des caractères (caractère aléatoire de l'adresse)</td></tr>
+<tr><td><code>url_length</code>, <code>length_hostname</code></td><td>Longueur de l'URL analysée et du nom d'hôte</td></tr>
+<tr><td><code>num_www</code>, <code>num_subdomains</code>, <code>num_dots</code></td><td>Nombre de « www », de sous-domaines et de points</td></tr>
+<tr><td><code>num_hyphens</code>, <code>prefix_suffix</code></td><td>Nombre de tirets ; tiret dans le domaine (ex. <code>paypal-secure</code>)</td></tr>
+<tr><td><code>ratio_digits_url</code>, <code>ratio_digits_host</code></td><td>Proportion de chiffres dans l'URL et dans l'hôte</td></tr>
+<tr><td><code>num_question_mark</code>, <code>num_eq</code></td><td>Nombre de « ? » et de « = »</td></tr>
+</table>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.3</span> – Hyperparamètres et résultats du GBT d'URL sur le domaine (seuil 0,5)</caption>
+<tr><th>Élément</th><th class="num">Validation (7 191)</th><th class="num">Test (15 380)</th></tr>
+<tr><td>Hyperparamètres</td><td class="num" colspan="2">maxIter 120 · maxDepth 5 · stepSize 0,1 · subsamplingRate 0,8 · seed 42</td></tr>
+<tr><td>Précision</td><td class="num">0,961</td><td class="num">0,969</td></tr>
+<tr><td>Rappel</td><td class="num">0,634</td><td class="num">0,717</td></tr>
+<tr><td>F1</td><td class="num">0,764</td><td class="num">0,824</td></tr>
+<tr><td>ROC-AUC / PR-AUC</td><td class="num">0,840 / 0,906</td><td class="num">0,941 / 0,970</td></tr>
+<tr><td>VN, FP, FN, VP</td><td class="num">2 729, 113, 1 590, 2 759</td><td class="num">5 432, 221, 2 754, 6 973</td></tr>
+</table>
+<p>Le modèle est très précis : lorsqu'il signale une URL, il a raison dans 96,9 % des cas. En contrepartie, il laisse passer environ 28 % du phishing, que les autres modalités doivent rattraper. Sur un contrôle de 18 URL réelles, il en classe correctement 17.</p>
+<figure class="w62"><img src="../presentation_assets/analyse_fix/fig/roc_url_zenodo.png"><figcaption><span class="cap-label">Figure 3.2</span> – Courbe ROC de test du modèle d'URL sur le domaine</figcaption></figure>
+
+<h2><span class="num">3.3</span>URL Phish360 : GBT lexical</h2>
+<p>Le second modèle d'URL lit l'adresse <b>complète</b>, chemin compris, et complète ainsi le modèle précédent. Trois algorithmes ont été comparés en validation, avec une sélection sur la PR-AUC, plus pertinente que l'exactitude lorsque les classes sont déséquilibrées.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.4</span> – Comparaison des modèles d'URL Phish360 en validation (n = 1 468)</caption>
+<tr><th>Modèle</th><th class="num">Précision</th><th class="num">Rappel</th><th class="num">F1</th><th class="num">ROC-AUC</th><th class="num">PR-AUC</th></tr>
+<tr><td>Gradient-Boosted Trees</td><td class="num">0,767</td><td class="num">0,706</td><td class="num"><b>0,735</b></td><td class="num"><b>0,889</b></td><td class="num"><b>0,823</b></td></tr>
+<tr><td>Random Forest</td><td class="num">0,746</td><td class="num">0,710</td><td class="num">0,727</td><td class="num">0,885</td><td class="num">0,815</td></tr>
+<tr><td>Régression logistique</td><td class="num">0,745</td><td class="num">0,595</td><td class="num">0,662</td><td class="num">0,838</td><td class="num">0,759</td></tr>
+</table>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.5</span> – Variables, hyperparamètres et résultats de test du GBT lexical</caption>
+<tr><th style="width:30%">Élément</th><th>Valeur</th></tr>
+<tr><td>Variables (10)</td><td><code>url_length</code>, <code>n_dots</code>, <code>n_hyphens</code>, <code>n_digits</code>, <code>n_slashes</code>, <code>n_at</code>, <code>n_question</code>, <code>n_equal</code>, <code>uses_https</code>, <code>host_length</code></td></tr>
+<tr><td>Hyperparamètres</td><td>maxIter 60 · maxDepth 5 · stepSize 0,1 · subsamplingRate 1,0</td></tr>
+<tr><td>Seuil (choisi en validation)</td><td>0,40</td></tr>
+<tr><td>Test (1 487 pages)</td><td>exactitude 0,807 · précision 0,748 · rappel 0,798 · F1 0,772 · ROC-AUC 0,887 · PR-AUC 0,857</td></tr>
+<tr><td>VN, FP, FN, VP</td><td>714, 164, 123, 486</td></tr>
+</table>
+<figure class="w62"><img src="../presentation_assets/analyse_fix/fig/roc_url_phish360.png"><figcaption><span class="cap-label">Figure 3.3</span> – Courbe ROC de test du modèle d'URL lexicale</figcaption></figure>
+
+<h2><span class="num">3.4</span>Capture d'écran : MobileNetV3-Small</h2>
+<h3><span class="num">3.4.1</span>Choix de l'architecture</h3>
+<p>L'API doit fonctionner sur un simple processeur : il faut donc un réseau pré-entraîné mais léger. MobileNetV3-Small [2] compte 2,5 millions de paramètres, soit deux fois moins qu'EfficientNet-B0 et cinquante-cinq fois moins que VGG16. L'apprentissage par transfert, avec le réseau de base gelé et seule la couche de sortie à deux classes entraînée, convient au volume d'images disponible.</p>
+<figure class="w75"><img src="../rapport_technique/fig/cnn_size.png"><figcaption><span class="cap-label">Figure 3.4</span> – Taille des réseaux convolutifs candidats (millions de paramètres)</figcaption></figure>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.6</span> – Configuration de l'entraînement de MobileNetV3-Small</caption>
+<tr><th style="width:22%">Paramètre</th><th>Valeur</th></tr>
+<tr><td>Entrée</td><td>Image RGB redimensionnée en 224 × 224, normalisation ImageNet (moyennes 0,485 / 0,456 / 0,406 ; écarts-types 0,229 / 0,224 / 0,225)</td></tr>
+<tr><td>Apprentissage</td><td>Réseau de base gelé, couche de sortie entraînée sur 4 000 images de l'entraînement</td></tr>
+<tr><td>Optimisation</td><td>AdamW [10], taux d'apprentissage 3·10<sup>−4</sup>, weight decay 10<sup>−4</sup>, entropie croisée</td></tr>
+<tr><td>Époques</td><td>4, avec conservation du meilleur point de contrôle selon le F1 de validation</td></tr>
+<tr><td>Sortie</td><td>Softmax à deux classes ; la probabilité de la classe phishing est utilisée dans la fusion</td></tr>
+</table>
+<figure class="w75"><img src="../rapport_technique/fig/mobilenet_history.png"><figcaption><span class="cap-label">Figure 3.5</span> – Courbes d'apprentissage de MobileNetV3-Small</figcaption></figure>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.7</span> – Résultats de MobileNetV3-Small (seuil 0,5)</caption>
+<tr><th>Métrique</th><th class="num">Validation (1 313)</th><th class="num">Test (2 558)</th></tr>
+<tr><td>Exactitude</td><td class="num">0,883</td><td class="num">0,873</td></tr>
+<tr><td>Précision / rappel</td><td class="num">0,865 / 0,755</td><td class="num">0,844 / 0,680</td></tr>
+<tr><td>F1</td><td class="num">0,807</td><td class="num">0,753</td></tr>
+<tr><td>ROC-AUC / PR-AUC</td><td class="num">0,925 / 0,857</td><td class="num">0,935 / 0,842</td></tr>
+</table>
+<figure class="w62"><img src="../presentation_assets/analyse_fix/fig/roc_capture.png"><figcaption><span class="cap-label">Figure 3.6</span> – Courbe ROC de test du modèle visuel</figcaption></figure>
+<div class="remark"><b>Ce que le modèle visuel détecte.</b> Le modèle reconnaît surtout la mise en page typique d'un kit de phishing : un formulaire de connexion isolé et centré sur une page presque vide. Il ne lit pas le sens des champs. Par ailleurs, les associations URL ↔ capture de Zenodo reposent sur les noms de fichiers et non sur une correspondance prouvée.</div>
+
+<h2><span class="num">3.5</span>Texte : TF-IDF et régression logistique</h2>
+<h3><span class="num">3.5.1</span>Choix du modèle</h3>
+<p>Un modèle linéaire sur une représentation TF-IDF est rapide dans Spark, robuste avec environ 7 800 textes d'entraînement et interprétable : la contribution de chaque mot au score peut être calculée et affichée dans l'explication. Le pipeline complet est le suivant :</p>
+<pre>RegexTokenizer → HashingTF (65 536 dimensions) → IDF → Normalizer (L2)
+              → LogisticRegression (classes pondérées, regParam = 0,03)
+Entrée : texte visible de la page, tronqué à 20 000 caractères · seuil : 0,26</pre>
+<h3><span class="num">3.5.2</span>Biais découvert et correction</h3>
+<p>Dans Phish360, environ 90 % des textes de moins de 1 000 caractères sont du phishing. La première version du modèle avait appris le raccourci « texte court = phishing » et attribuait environ 86 % à toute page courte, comme les pages d'accueil de ChatGPT, de Google ou de BBC News. La seconde version corrige ce biais par trois mesures :</p>
+<ul>
+<li>l'ajout, à l'entraînement, d'<b>extraits de longueur aléatoire</b> des deux classes, pour que la longueur ne prédise plus la classe ;</li>
+<li>une <b>normalisation L2</b> du vecteur TF-IDF, pour que la longueur ne modifie pas sa norme ;</li>
+<li>des <b>classes pondérées</b> et une régularisation <code>regParam</code> choisie en validation sur la PR-AUC, calculée sur les textes complets et sur les extraits.</li>
+</ul>
+<figure class="w75"><img src="../rapport_technique/fig/text_regparam.png"><figcaption><span class="cap-label">Figure 3.7</span> – PR-AUC de validation selon la régularisation du modèle de texte</figcaption></figure>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.8</span> – Comparaison des deux versions du modèle de texte</caption>
+<tr><th>Mesure</th><th class="num">Version 1</th><th class="num">Version 2 (retenue)</th></tr>
+<tr><td>ROC-AUC de test</td><td class="num">0,978</td><td class="num"><b>0,991</b></td></tr>
+<tr><td>F1 de test</td><td class="num">0,928</td><td class="num"><b>0,957</b></td></tr>
+<tr><td>PR-AUC de test sur extraits courts</td><td class="num">0,881</td><td class="num"><b>0,913</b></td></tr>
+<tr><td>Score de la page d'accueil de BBC News</td><td class="num">84 %</td><td class="num"><b>0,6 %</b></td></tr>
+</table>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.9</span> – Résultats de test du modèle de texte (version 2)</caption>
+<tr><th>Jeu de test</th><th class="num">Exactitude</th><th class="num">Précision</th><th class="num">Rappel</th><th class="num">F1</th><th class="num">ROC-AUC</th><th class="num">PR-AUC</th></tr>
+<tr><td>Textes complets (1 482)</td><td class="num">0,965</td><td class="num">0,971</td><td class="num">0,942</td><td class="num">0,957</td><td class="num">0,991</td><td class="num">0,988</td></tr>
+<tr><td>Extraits courts (2 606)</td><td class="num">0,850</td><td class="num">0,723</td><td class="num">0,929</td><td class="num">0,813</td><td class="num">0,949</td><td class="num">0,913</td></tr>
+</table>
+<p>Sur les extraits courts, 20,9 % des pages légitimes restent signalées. C'est pourquoi la fusion applique une règle de fiabilité qui réduit le poids des textes courts (chapitre 4).</p>
+
+<h2><span class="num">3.6</span>Synthèse des quatre modèles</h2>
+<table class="bt">
+<caption><span class="cap-label">Tableau 3.10</span> – Résultats de test des quatre modèles</caption>
+<tr><th>Modèle</th><th>Données</th><th class="num">Test n</th><th class="num">ROC-AUC</th><th class="num">F1</th><th class="num">Précision</th><th class="num">Rappel</th></tr>
+<tr><td>GBT · URL domaine</td><td>Zenodo</td><td class="num">15 380</td><td class="num">0,941</td><td class="num">0,824</td><td class="num">0,969</td><td class="num">0,717</td></tr>
+<tr><td>MobileNetV3-Small · capture</td><td>Zenodo</td><td class="num">2 558</td><td class="num">0,935</td><td class="num">0,753</td><td class="num">0,844</td><td class="num">0,680</td></tr>
+<tr><td>GBT · URL lexicale</td><td>Phish360</td><td class="num">1 487</td><td class="num">0,887</td><td class="num">0,772</td><td class="num">0,748</td><td class="num">0,798</td></tr>
+<tr><td>TF-IDF + LR · texte</td><td>Phish360</td><td class="num">1 482</td><td class="num"><b>0,991</b></td><td class="num"><b>0,957</b></td><td class="num">0,971</td><td class="num">0,942</td></tr>
+</table>
+<figure class="w75"><img src="../rapport_technique/fig/models_synthesis.png"><figcaption><span class="cap-label">Figure 3.8</span> – ROC-AUC et F1 de test des quatre modèles</figcaption></figure>
+<p>Aucun modèle n'est performant dans toutes les situations : le modèle d'URL sur le domaine est très précis mais manque une partie du phishing, la capture apporte des indices visuels que l'URL ne voit pas, le texte est le plus fort lorsqu'il est disponible, et l'URL lexicale analyse le chemin. Leurs erreurs étant différentes, leur combinaison est justifiée.</p>
+
+<!-- ===================================================== CHAPITRE 4 -->
+<h1 class="chap"><span class="chapnum">Chapitre 4</span>Fusion multimodale</h1>
+<p class="chapintro">Ce chapitre présente la stratégie de fusion retenue, ses formules, le réglage de ses poids et de ses seuils, ainsi que deux mécanismes complémentaires : la fiabilité des textes courts et la couche de réputation de l'URL.</p>
+
+<h2><span class="num">4.1</span>Choix de la stratégie</h2>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.1</span> – Comparaison qualitative des stratégies de fusion</caption>
+<tr><th>Critère</th><th>Fusion précoce</th><th>Stacking</th><th>Fusion tardive pondérée</th></tr>
+<tr><td>Éléments combinés</td><td>Les variables</td><td>Les scores, par un méta-modèle</td><td>Les scores, par des poids</td></tr>
+<tr><td>Données alignées nécessaires</td><td>Oui, sur les 3 modalités</td><td>Oui, par paire</td><td>Non</td></tr>
+<tr><td>Modalité absente</td><td>Impossible</td><td>Méta-modèle à réentraîner</td><td>Renormalisation des poids</td></tr>
+<tr><td>Interprétabilité</td><td>Faible</td><td>Moyenne</td><td>Un poids lisible par modèle</td></tr>
+</table>
+<p>Six stratégies ont ensuite été comparées sur les deux combinaisons pour lesquelles des données alignées existent (URL + capture sur Zenodo, URL + texte sur Phish360), avec des poids et des seuils choisis en validation.</p>
+<figure class="w80"><img src="../rapport_technique/fig/fusion_strategies.png"><figcaption><span class="cap-label">Figure 4.1</span> – ROC-AUC de test des stratégies de fusion</figcaption></figure>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.2</span> – ROC-AUC de test de quatre stratégies de fusion</caption>
+<tr><th>Stratégie</th><th class="num">URL + capture</th><th class="num">URL + texte</th></tr>
+<tr><td>Moyenne simple</td><td class="num">0,9624</td><td class="num">0,9885</td></tr>
+<tr><td>Maximum</td><td class="num">0,9495</td><td class="num">0,9824</td></tr>
+<tr><td>Stacking</td><td class="num">0,9624</td><td class="num">0,9907</td></tr>
+<tr><td>Moyenne pondérée ajustée</td><td class="num"><b>0,9633</b></td><td class="num"><b>0,9933</b></td></tr>
+</table>
+<p>La <b>fusion tardive pondérée</b> donne la meilleure AUC dans les deux cas, fonctionne sans jeu aligné sur les trois modalités, gère l'absence d'une modalité sans réentraînement et reste explicable. Le stacking fait presque aussi bien, mais il faudrait un méta-modèle par combinaison de modalités.</p>
+
+<h2><span class="num">4.2</span>Formules de la fusion hiérarchique</h2>
+<p>La fusion est organisée en deux branches, une par jeu de données, puis en une combinaison finale. On note <i>p</i> le score de phishing de chaque modèle.</p>
+<div class="eq"><span class="eqnum"></span><span class="eqbody">S<sub>Zenodo</sub> = a · p<sub>URL domaine</sub> + (1 − a) · p<sub>capture</sub></span><span class="eqnum">(4.1)</span></div>
+<div class="eq"><span class="eqnum"></span><span class="eqbody">S<sub>Phish360</sub> = b · p<sub>URL lexicale</sub> + (1 − b) · p<sub>texte</sub></span><span class="eqnum">(4.2)</span></div>
+<div class="eq"><span class="eqnum"></span><span class="eqbody">S<sub>final</sub> = α · S<sub>Zenodo</sub> + (1 − α) · S<sub>Phish360</sub></span><span class="eqnum">(4.3)</span></div>
+<p>Chaque combinaison est réalisée par une fonction <code>combine(premier, second, poids)</code> : si l'un des deux scores manque, elle renvoie l'autre. Une modalité absente n'est donc jamais remplacée par 0, ce qui reviendrait à affirmer que la page est « sûrement légitime ». Le mode d'analyse (URL seule, URL + capture, URL + texte, complet) est déduit des entrées présentes et détermine le seuil de décision.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.3</span> – Poids effectifs de chaque modèle selon le mode (a = 0,45 ; b = 0,05 ; α = 0,5)</caption>
+<tr><th>Mode</th><th class="num">URL domaine</th><th class="num">Capture</th><th class="num">URL lexicale</th><th class="num">Texte</th></tr>
+<tr><td>URL seule</td><td class="num">50 %</td><td class="num">—</td><td class="num">50 %</td><td class="num">—</td></tr>
+<tr><td>URL + capture</td><td class="num">22,5 %</td><td class="num">27,5 %</td><td class="num">50 %</td><td class="num">—</td></tr>
+<tr><td>URL + texte</td><td class="num">50 %</td><td class="num">—</td><td class="num">2,5 %</td><td class="num">47,5 %</td></tr>
+<tr><td>Complet</td><td class="num">22,5 %</td><td class="num">27,5 %</td><td class="num">2,5 %</td><td class="num">47,5 %</td></tr>
+</table>
+
+<h2><span class="num">4.3</span>Réglage des poids a, b et α</h2>
+<h3><span class="num">4.3.1</span>Méthode</h3>
+<p>Chaque poids est choisi par une <b>recherche sur grille</b> : 21 valeurs de 0 à 1, par pas de 0,05. Pour chaque valeur, le score fusionné est calculé sur la <b>validation</b>, jamais sur le test, et la valeur qui maximise la ROC-AUC est retenue. Les scores sont produits par le code même de l'API, de sorte que les poids correspondent exactement à ce que l'application calcule.</p>
+<ul>
+<li><b>a</b> est ajusté sur les paires URL + capture de validation de Zenodo ;</li>
+<li><b>b</b> est ajusté sur les pages de validation de Phish360 ;</li>
+<li><b>α</b> est ajusté sur les URL de validation des deux jeux, chaque jeu ayant le même poids.</li>
+</ul>
+<figure class="w90"><img src="../rapport_technique/fig/weights_curves.png"><figcaption><span class="cap-label">Figure 4.2</span> – ROC-AUC de validation selon la valeur de chaque poids</figcaption></figure>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.4</span> – ROC-AUC de validation aux extrémités et à l'optimum de chaque poids</caption>
+<tr><th>Poids</th><th class="num">À 0 (second modèle seul)</th><th class="num">À 1 (premier modèle seul)</th><th class="num">À l'optimum</th></tr>
+<tr><td>a</td><td class="num">0,925</td><td class="num">0,948</td><td class="num"><b>0,979</b> (a = 0,45)</td></tr>
+<tr><td>b</td><td class="num">0,989</td><td class="num">0,889</td><td class="num"><b>0,991</b> (b = 0,05)</td></tr>
+<tr><td>α</td><td class="num">0,751</td><td class="num">0,753</td><td class="num"><b>0,785</b> (α = 0,50)</td></tr>
+</table>
+<p>Dans les trois cas, le sommet de la courbe est plus haut que ses extrémités : la combinaison fait mieux que chaque modèle pris seul. L'AUC de α est plus basse, car elle est mesurée sur les URL seules des deux jeux réunis, un problème plus difficile ; seule la forme de la courbe, avec un maximum au centre, sert au choix.</p>
+<h3><span class="num">4.3.2</span>Interprétation de b = 0,05</h3>
+<p>Le poids b ne répartit l'importance qu'à l'<b>intérieur</b> de la branche Phish360 : l'URL lexicale y compte pour 5 % et le texte pour 95 %, car le texte est nettement plus fiable sur ces pages (AUC 0,989 contre 0,889). L'URL apporte malgré tout un petit indice complémentaire, qui fait passer l'AUC de 0,989 à 0,991. La courbe est d'ailleurs presque plate entre b = 0,05 et b = 0,30 (AUC de 0,9914 à 0,9901), ce qui rend le choix stable. Dans le score final, comme la branche Phish360 compte pour moitié, le texte pèse en réalité 47,5 % et l'URL lexicale 2,5 %.</p>
+
+<h2><span class="num">4.4</span>Seuils de décision par mode</h2>
+<p>Les scores fusionnés ne sont pas des probabilités calibrées, et leur distribution change selon les modèles présents. Un seuil unique de 0,5 est donc inadapté : en mode URL + capture, il ne détecte que 16 % du phishing. Un seuil est choisi <b>pour chaque mode</b>, en validation, selon la règle suivante : <b>maximiser le rappel tant que le taux de fausses alertes reste inférieur ou égal à 5 %</b>. Maximiser le F1 aurait conduit à des seuils extrêmes qui signalent presque toutes les pages, ce qui est inacceptable pour un filtre utilisé au quotidien.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.5</span> – Seuils de décision retenus</caption>
+<tr><th>Mode</th><th class="num">Seuil</th><th>Statut</th></tr>
+<tr><td>URL seule</td><td class="num">0,64</td><td>Validé</td></tr>
+<tr><td>URL + capture</td><td class="num">0,23</td><td>Validé</td></tr>
+<tr><td>URL + texte</td><td class="num">0,50</td><td>Validé, avec la règle des textes courts</td></tr>
+<tr><td>Complet (4 modèles)</td><td class="num">0,36</td><td>Moyenne des deux seuils voisins, non validé faute de jeu aligné</td></tr>
+</table>
+
+<h2><span class="num">4.5</span>Fiabilité des textes courts</h2>
+<p>Un texte de quelques mots ne suffit pas pour juger une page. Le poids du texte est donc multiplié par un facteur de fiabilité <i>r</i> qui dépend du nombre de caractères <i>n</i>, et le poids b est recalculé en conséquence :</p>
+<div class="eq"><span class="eqnum"></span><span class="eqbody">r = 0,15 + 0,85 · min(1, n / 1 000)</span><span class="eqnum">(4.4)</span></div>
+<div class="eq"><span class="eqnum"></span><span class="eqbody">b′ = b / ( b + (1 − b) · r )</span><span class="eqnum">(4.5)</span></div>
+<p>Le plancher (0,15) et la longueur complète (1 000 caractères) ont été choisis en validation : la valeur retenue est la plus haute qui reste à 0,5 point du meilleur rappel, avec un taux de fausses alertes inférieur ou égal à 5 %. L'interface affiche alors un avertissement indiquant que le poids du texte a été réduit.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.6</span> – Effet de la règle de fiabilité sur le poids de l'URL lexicale</caption>
+<tr><th>Exemple</th><th class="num">n</th><th class="num">r</th><th class="num">b′</th></tr>
+<tr><td>« welcome to google »</td><td class="num">17</td><td class="num">16 %</td><td class="num">0,24</td></tr>
+<tr><td>Faux ChatGPT</td><td class="num">528</td><td class="num">60 %</td><td class="num">0,08</td></tr>
+<tr><td>Accueil de ChatGPT</td><td class="num">877</td><td class="num">90 %</td><td class="num">0,06</td></tr>
+<tr><td>Page complète</td><td class="num">≥ 1 000</td><td class="num">100 %</td><td class="num">0,05</td></tr>
+</table>
+
+<h2><span class="num">4.6</span>Couche de réputation de l'URL</h2>
+<p>Après la fusion, des règles explicables, sans aucun accès réseau, corrigent le score à partir d'indices connus. On note <i>t</i> le seuil du mode.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.7</span> – Règles de la couche de réputation</caption>
+<tr><th style="width:36%">Règle</th><th>Effet sur le score</th></tr>
+<tr><td>Domaine de confiance connu</td><td>Plafonné à min(0,10 ; t / 2), sauf sur les hébergeurs où n'importe qui peut publier</td></tr>
+<tr><td>Indicateur fort</td><td>Relevé à au moins max(0,85 ; t + 0,10)</td></tr>
+<tr><td>Lien raccourci</td><td>Relevé à au moins max(0,55 ; t + 0,05)</td></tr>
+<tr><td>Deux indicateurs moyens ou plus</td><td>Relevé à au moins max(0,65 ; t + 0,05)</td></tr>
+</table>
+<p>Les indicateurs forts sont : un hôte qui est une adresse IP, un « @ » avant l'hôte, une marque citée hors de son domaine (par exemple <code>paypal-…-verify.com</code>), un hôte sans extension et un script PHP dans un dossier système de WordPress. Les indicateurs moyens sont : le punycode, une extension fréquente dans le phishing, quatre niveaux de sous-domaines ou plus, trois tirets ou plus, des mots sensibles dans l'URL et une connexion non chiffrée.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.8</span> – Effet de la couche de réputation sur le F1 de test</caption>
+<tr><th>Mode</th><th class="num">Sans réputation</th><th class="num">Avec réputation</th></tr>
+<tr><td>URL seule</td><td class="num">0,494</td><td class="num"><b>0,557</b></td></tr>
+<tr><td>URL + capture</td><td class="num">0,790</td><td class="num"><b>0,884</b></td></tr>
+<tr><td>URL + texte</td><td class="num">0,936</td><td class="num"><b>0,944</b></td></tr>
+</table>
+
+<h2><span class="num">4.7</span>Exemple de calcul complet</h2>
+<p>Pour illustrer l'ensemble de la chaîne, considérons un clone de la page de connexion de ChatGPT hébergé sur <code>https://e83cedb076.nxcli.io</code>, analysé avec les quatre modalités.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 4.9</span> – Calcul détaillé pour le faux ChatGPT (mode complet)</caption>
+<tr><th style="width:22%">Étape</th><th>Calcul</th><th class="num">Résultat</th></tr>
+<tr><td>Scores des modèles</td><td>URL domaine 0,78 · capture 0,76 · URL lexicale 0,05 · texte 0,94 (528 caractères)</td><td class="num"></td></tr>
+<tr><td>Fiabilité du texte</td><td>r = 0,15 + 0,85 × 0,528 = 0,60 ; b′ = 0,05 / (0,05 + 0,95 × 0,60)</td><td class="num">b′ = 0,08</td></tr>
+<tr><td>Branche Zenodo</td><td>0,45 × 0,78 + 0,55 × 0,76</td><td class="num">0,77</td></tr>
+<tr><td>Branche Phish360</td><td>0,08 × 0,05 + 0,92 × 0,94</td><td class="num">0,87</td></tr>
+<tr><td>Score final</td><td>0,50 × 0,77 + 0,50 × 0,87</td><td class="num">0,82</td></tr>
+<tr><td>Décision</td><td>0,82 &gt; seuil 0,36 du mode complet</td><td class="num"><b>Phishing</b></td></tr>
+</table>
+<p>Le même calcul sur la vraie page d'accueil <code>https://chatgpt.com</code> donne 0,05 pour la branche Zenodo, 0,36 pour la branche Phish360 et un score final de 0,21, sous le seuil : la page est jugée légitime. Ces valeurs correspondent à celles renvoyées par l'API.</p>
+<!-- ===================================================== CHAPITRE 5 -->
+<h1 class="chap"><span class="chapnum">Chapitre 5</span>Architecture logicielle et déploiement</h1>
+<p class="chapintro">Ce chapitre décrit l'architecture du système déployé : le service web, le moteur d'inférence, l'interface et l'environnement Docker qui garantit la reproductibilité.</p>
+
+<h2><span class="num">5.1</span>Vue d'ensemble</h2>
+<p>L'architecture comporte trois entrées, quatre modèles, deux branches et une fusion finale. Chaque branche correspond à un jeu de données ; chaque coefficient de fusion est donc ajusté sur le seul jeu qui contient les deux modèles qu'il combine.</p>
+<figure class="w100"><img src="../rapport_technique/fig/architecture.png"><figcaption><span class="cap-label">Figure 5.1</span> – Architecture globale de PhishGuard AI</figcaption></figure>
+<table class="bt">
+<caption><span class="cap-label">Tableau 5.1</span> – Pile technologique</caption>
+<tr><th style="width:24%">Domaine</th><th style="width:40%">Outils</th><th>Rôle</th></tr>
+<tr><td>Langage</td><td>Python 3.12</td><td>Ensemble du projet</td></tr>
+<tr><td>Big Data</td><td>Apache Spark (PySpark 4.3.0), Java 17</td><td>Préparation des données, modèles d'URL et de texte</td></tr>
+<tr><td>Apprentissage automatique</td><td>Spark MLlib (GBT, RF, LR, HashingTF, IDF)</td><td>Modèles sauvegardés en <code>PipelineModel</code></td></tr>
+<tr><td>Apprentissage profond</td><td>PyTorch et torchvision [7], version CPU</td><td>MobileNetV3-Small pour les captures</td></tr>
+<tr><td>Données</td><td>pandas, NumPy, scikit-learn, Parquet</td><td>Manipulation, métriques, stockage</td></tr>
+<tr><td>Service web</td><td>FastAPI [15], Uvicorn, python-multipart</td><td>API de prédiction</td></tr>
+<tr><td>Texte et images</td><td>BeautifulSoup 4, Pillow</td><td>Extraction du texte HTML, lecture des captures</td></tr>
+<tr><td>Interface</td><td>HTML, CSS, JavaScript</td><td>Analyse, explication, tableau de bord, rapports</td></tr>
+<tr><td>Déploiement</td><td>Docker, Docker Compose [16]</td><td>Environnement identique en démonstration et en développement</td></tr>
+</table>
+
+<h2><span class="num">5.2</span>Conteneur Docker</h2>
+<p>L'application tourne dans un seul conteneur construit à partir de l'image <code>python:3.12-slim-bookworm</code>, complétée de Java 17 pour Spark, de PySpark, de PyTorch en version CPU et des bibliothèques web. Le service <code>phishguard</code> (conteneur <code>phishguard-ai</code>) expose le port <code>127.0.0.1:8001</code>, accessible uniquement depuis la machine locale. Le dossier du projet est monté en <b>lecture seule</b> : l'application ne peut pas modifier les modèles. Au démarrage, les trois modèles Spark et le point de contrôle PyTorch sont chargés une seule fois ; chaque analyse prend ensuite de 2 à 5 secondes.</p>
+<pre>cd phishing_backend_test
+docker compose up -d --build      # construire et démarrer
+curl http://127.0.0.1:8001/health # vérifier l'état des 4 modèles
+docker compose stop               # arrêter</pre>
+
+<h2><span class="num">5.3</span>Routes de l'API</h2>
+<table class="bt">
+<caption><span class="cap-label">Tableau 5.2</span> – Routes exposées par l'API FastAPI</caption>
+<tr><th style="width:24%">Route</th><th style="width:32%">Paramètres</th><th>Rôle</th></tr>
+<tr><td><code>GET /</code></td><td>—</td><td>Interface web</td></tr>
+<tr><td><code>GET /health</code></td><td>—</td><td>État des quatre modèles et de la configuration de fusion</td></tr>
+<tr><td><code>GET /metrics</code></td><td>—</td><td>Métriques de test, seuils et poids affichés dans les rapports</td></tr>
+<tr><td><code>POST /predict/url</code></td><td><code>url</code></td><td>Mode URL seule</td></tr>
+<tr><td><code>POST /predict/zenodo</code></td><td><code>url</code>, <code>screenshot</code></td><td>Branche Zenodo seule</td></tr>
+<tr><td><code>POST /predict/phish360</code></td><td><code>url</code>, <code>web_text</code> ou <code>html</code></td><td>Branche Phish360 seule</td></tr>
+<tr><td><code>POST /predict/final</code></td><td><code>url</code> et, au choix, <code>web_text</code>, <code>html</code>, <code>screenshot</code></td><td>Fusion adaptative complète</td></tr>
+<tr><td><code>GET /docs</code></td><td>—</td><td>Documentation Swagger générée automatiquement</td></tr>
+</table>
+<p>La réponse JSON de <code>/predict/final</code> contient le score de chaque modèle, les poids effectifs, les scores de branche, le score final, le mode d'analyse, le seuil, le verdict, la marge par rapport au seuil, le niveau de confiance, les indicateurs de réputation, la fiabilité du texte et des avertissements en français.</p>
+
+<h2><span class="num">5.4</span>Moteur d'inférence</h2>
+<p>Le fichier <code>model_engine.py</code> enchaîne cinq étapes pour chaque requête :</p>
+<ol>
+<li>validation des entrées, extraction du texte visible si du HTML est fourni, troncature à 20 000 caractères ;</li>
+<li>calcul des variables : 12 variables sur le domaine pour le GBT Zenodo, 10 variables lexicales pour le GBT Phish360 ;</li>
+<li>inférence des trois <code>PipelineModel</code> Spark et de MobileNetV3, avec une image redimensionnée en 224 × 224 et normalisée ;</li>
+<li>fusion hiérarchique avec renormalisation, règle des textes courts, choix du mode et du seuil ;</li>
+<li>couche de réputation, verdict et construction de l'explication.</li>
+</ol>
+<p>Les poids et les seuils ne sont pas écrits dans le code : ils sont lus dans le fichier <code>hierarchical_fusion_config.json</code>, produit par le script d'ajustement <code>fit_fusion.py</code>. Réajuster la fusion ne demande donc aucune modification du code de l'application.</p>
+
+<h2><span class="num">5.5</span>Interface web</h2>
+<p>L'interface permet de saisir une URL, d'ajouter une capture d'écran et le texte ou le code HTML de la page, puis affiche :</p>
+<ul>
+<li>le verdict, le score final, le seuil du mode, la marge et le niveau de confiance ;</li>
+<li>le pipeline de décision, où l'épaisseur des liens est proportionnelle au poids effectif de chaque modèle ;</li>
+<li>un raisonnement en langage naturel et la position de chaque modèle par rapport au seuil ;</li>
+<li>les avertissements (texte court, modalité absente) ;</li>
+<li>un tableau de bord avec l'historique des analyses et une page de rapports avec les métriques, les poids et les limites connues.</li>
+</ul>
+<figure class="w80"><img src="../presentation_assets/ui/legit_form.png"><figcaption><span class="cap-label">Figure 5.2</span> – Formulaire d'analyse de l'interface, avec les quatre modèles actifs</figcaption></figure>
+
+<!-- ===================================================== CHAPITRE 6 -->
+<h1 class="chap"><span class="chapnum">Chapitre 6</span>Évaluation et expérimentations</h1>
+<p class="chapintro">Ce chapitre présente les performances du système complet sur les jeux de test, puis trois séries d'expériences : un contrôle sur des URL réelles, le cas d'une page ChatGPT et de son clone, et la démonstration réalisée avec une boutique fictive.</p>
+
+<h2><span class="num">6.1</span>Performances de la fusion par mode</h2>
+<table class="bt">
+<caption><span class="cap-label">Tableau 6.1</span> – Résultats de test du système selon le mode d'analyse</caption>
+<tr><th>Mode et réglage</th><th class="num">n</th><th class="num">Précision</th><th class="num">Rappel</th><th class="num">F1</th><th class="num">ROC-AUC</th></tr>
+<tr><td>URL seule · seuil 0,5</td><td class="num">16 867</td><td class="num">0,848</td><td class="num">0,597</td><td class="num">0,700</td><td class="num">0,827</td></tr>
+<tr><td>URL seule · seuil ajusté + réputation</td><td class="num">16 867</td><td class="num">0,893</td><td class="num">0,405</td><td class="num">0,557</td><td class="num">0,850</td></tr>
+<tr><td>URL + capture · seuil 0,5</td><td class="num">2 558</td><td class="num">1,000</td><td class="num">0,160</td><td class="num">0,276</td><td class="num">0,959</td></tr>
+<tr><td>URL + capture · seuil ajusté + réputation</td><td class="num">2 558</td><td class="num">0,906</td><td class="num">0,862</td><td class="num"><b>0,884</b></td><td class="num">0,971</td></tr>
+<tr><td>URL + texte · seuil 0,5</td><td class="num">1 482</td><td class="num">0,825</td><td class="num">0,821</td><td class="num">0,823</td><td class="num">0,938</td></tr>
+<tr><td>URL + texte · seuil ajusté + réputation</td><td class="num">1 482</td><td class="num">0,955</td><td class="num">0,934</td><td class="num"><b>0,944</b></td><td class="num">0,976</td></tr>
+</table>
+<figure class="w80"><img src="../rapport_technique/fig/thresholds_f1.png"><figcaption><span class="cap-label">Figure 6.1</span> – F1 de test selon le seuil et la couche de réputation</figcaption></figure>
+<p>L'ajustement des seuils par mode transforme les résultats : en mode URL + capture, le F1 passe de 0,276 à 0,884, car le seuil fixe de 0,5 ne détectait que 16 % du phishing. Le mode URL + texte est le plus performant (F1 0,944). Le mode URL seule reste le plus faible : la règle des 5 % de fausses alertes privilégie la précision (0,893) au détriment du rappel (0,405). Son résultat est donc présenté comme indicatif dans l'interface.</p>
+
+<h2><span class="num">6.2</span>Contrôle sur des URL réelles</h2>
+<p>Un jeu de 18 URL réelles sert de contrôle qualitatif du mode URL seule : 17 sont correctement classées. Le tableau suivant en donne quelques exemples, avec le seuil de 0,64.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 6.2</span> – Exemples du contrôle sur URL réelles</caption>
+<tr><th>URL</th><th>Attendu</th><th class="num">Score</th></tr>
+<tr><td><code>https://github.com/torvalds/linux</code></td><td>légitime</td><td class="num">0,26</td></tr>
+<tr><td><code>https://www.google.com/search?q=weather</code></td><td>légitime</td><td class="num">0,21</td></tr>
+<tr><td><code>https://www.amazon.fr/dp/B08N5WRWNW</code></td><td>légitime</td><td class="num">0,28</td></tr>
+<tr><td><code>paypal-secure-login.verify-account.com</code></td><td>phishing</td><td class="num">0,95</td></tr>
+<tr><td><code>secure-update-appleid.com.verify-user.xyz</code></td><td>phishing</td><td class="num">0,98</td></tr>
+</table>
+
+<h2><span class="num">6.3</span>Cas d'étude : ChatGPT et son clone</h2>
+<p>Ce cas compare la vraie page d'accueil de ChatGPT à un clone de sa page de connexion, tous deux analysés en mode complet (URL, capture et texte).</p>
+<div class="fig2-wrap"><div class="fig2">
+<figure><img src="../presentation_assets/chatgpt_legit_capture.png"><figcaption class="sub">(a) Vraie page <code>https://chatgpt.com</code></figcaption></figure>
+<figure><img src="../presentation_assets/chatgpt_phishing_capture.png"><figcaption class="sub">(b) Clone sur <code>https://e83cedb076.nxcli.io</code></figcaption></figure>
+</div>
+<div class="fig2cap"><figcaption><span class="cap-label">Figure 6.2</span> – Captures d'écran des deux pages analysées</figcaption></div></div>
+<figure class="w80"><img src="../rapport_technique/fig/chatgpt_cases.png"><figcaption><span class="cap-label">Figure 6.3</span> – Score de chaque modèle pour les deux pages (mode complet, seuil 0,36)</figcaption></figure>
+<table class="bt">
+<caption><span class="cap-label">Tableau 6.3</span> – Scores obtenus pour la page légitime et son clone</caption>
+<tr><th>Modèle</th><th class="num">chatgpt.com</th><th class="num">Clone</th><th>Indice apporté</th></tr>
+<tr><td>URL domaine</td><td class="num">6 %</td><td class="num">78 %</td><td>Domaine officiel contre sous-domaine aléatoire d'un hébergeur</td></tr>
+<tr><td>Capture</td><td class="num">5 %</td><td class="num">76 %</td><td>Accueil riche contre formulaire de connexion isolé</td></tr>
+<tr><td>URL lexicale</td><td class="num">2 %</td><td class="num">5 %</td><td>URL courte sans chemin : forme normale dans les deux cas</td></tr>
+<tr><td>Texte</td><td class="num">37 %</td><td class="num">94 %</td><td>Message « activité inhabituelle, reconnectez-vous »</td></tr>
+<tr><td><b>Score final</b></td><td class="num"><b>21 % · légitime</b></td><td class="num"><b>82 % · phishing</b></td><td></td></tr>
+</table>
+<p>Ce cas illustre l'intérêt de la fusion : l'URL lexicale ne voit rien d'anormal dans l'adresse du clone, mais le domaine, la capture et le texte le désignent clairement. Inversement, pour la vraie page, le texte court reçoit un score modéré (37 %), mais son poids est réduit par la règle de fiabilité et les autres modèles concluent à une page légitime.</p>
+
+<h2><span class="num">6.4</span>Démonstration : boutique Horizon Books</h2>
+<p>La démonstration vidéo du projet utilise une boutique en ligne fictive, Horizon Books, générée pour les tests (dossier <code>exemples_test/</code>). Trois analyses sont réalisées en mode complet.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau 6.4</span> – Résultats de la démonstration Horizon Books (seuil 0,36)</caption>
+<tr><th>Analyse</th><th class="num">URL domaine</th><th class="num">Capture</th><th class="num">URL lexicale</th><th class="num">Texte</th><th class="num">Score final</th><th>Verdict</th></tr>
+<tr><td>Page légitime, <code>www.horizonbooks.co.uk</code></td><td class="num">10 %</td><td class="num">2 %</td><td class="num">14 %</td><td class="num">1 %</td><td class="num">3,6 %</td><td>Légitime</td></tr>
+<tr><td>Copie de phishing, même URL</td><td class="num">10 %</td><td class="num">81 %</td><td class="num">14 %</td><td class="num">49 %</td><td class="num">47,7 %</td><td>Phishing (confiance moyenne)</td></tr>
+<tr><td>Copie de phishing, <code>horizonbooks-orders.com/checkout/confirm.php</code></td><td class="num">70 %</td><td class="num">81 %</td><td class="num">34 %</td><td class="num">49 %</td><td class="num">61,8 %</td><td>Phishing (confiance élevée)</td></tr>
+</table>
+<p>La première analyse montre l'accord des quatre modèles sur une page légitime. La deuxième montre que le système détecte une page piégée même lorsque l'URL paraît normale : seuls la capture (formulaire de paiement isolé) et le texte (« votre commande est bloquée, confirmez vos informations de facturation ») changent, et ils suffisent à dépasser le seuil. La troisième montre l'effet d'un domaine trompeur : le modèle d'URL devient à son tour suspect et la confiance augmente.</p>
+
+<h2><span class="num">6.5</span>Discussion</h2>
+<ul>
+<li><b>Complémentarité des modalités.</b> Les cas étudiés confirment que les erreurs des modèles sont différentes : la fusion corrige un modèle qui se trompe grâce aux autres.</li>
+<li><b>Importance des biais des données.</b> Les deux corrections majeures du projet, le modèle d'URL sur le domaine et le modèle de texte v2, ont fait baisser certains scores de validation mais ont rendu le système fiable sur des pages réelles. Un score élevé sur un jeu de données ne garantit pas un bon comportement en conditions réelles.</li>
+<li><b>Seuils adaptés.</b> Le choix d'un seuil par mode, sous contrainte de fausses alertes, a plus d'effet sur le F1 que le choix de l'algorithme de fusion.</li>
+<li><b>Explicabilité.</b> La fusion pondérée permet d'afficher la contribution de chaque modèle, ce qui rend chaque décision vérifiable par l'utilisateur.</li>
+</ul>
+
+<!-- ===================================================== CONCLUSION -->
+<h1 class="chap nonum">Conclusion générale et perspectives</h1>
+<h2 class="nonum">Bilan</h2>
+<p>Ce projet a abouti à PhishGuard AI, un système complet de détection du phishing qui combine l'URL, la capture d'écran et le texte d'une page. Quatre modèles ont été comparés et sélectionnés en validation : deux GBT sous Spark MLlib pour l'URL, MobileNetV3-Small pour la capture et une régression logistique sur TF-IDF pour le texte. Leurs scores sont combinés par une fusion tardive hiérarchique dont les poids (a = 0,45 ; b = 0,05 ; α = 0,5) et les seuils par mode sont ajustés sur la validation. Deux biais des données ont été identifiés et corrigés, et le système est déployé sous forme d'API et d'interface explicable dans Docker.</p>
+<p>Sur les jeux de test, le modèle de texte atteint une ROC-AUC de 0,991, et la fusion un F1 de 0,884 en mode URL + capture et de 0,944 en mode URL + texte. Les cas d'étude montrent que le système distingue une page légitime de son clone, même lorsque l'adresse du clone paraît normale.</p>
+<h2 class="nonum">Limites</h2>
+<ul>
+<li>Aucun jeu de données ne contient l'URL, la capture et le texte d'une même page : le seuil du mode complet n'a pas pu être validé, et α est ajusté sur les URL seules.</li>
+<li>Les scores ne sont pas calibrés et ne doivent pas être lus comme des probabilités.</li>
+<li>Phish360 est presque entièrement en anglais (4,8 % de textes en français) et contient peu de pages bancaires légitimes, si bien qu'un texte bancaire en français reste souvent jugé suspect.</li>
+<li>Le modèle visuel reconnaît la mise en page d'un formulaire isolé, pas le sens des champs ; les associations URL ↔ capture de Zenodo reposent sur des noms de fichiers.</li>
+<li>Le mode URL seule est le plus faible (rappel 0,405) et doit être considéré comme indicatif.</li>
+<li>Le point de contrôle de MobileNetV3 a été choisi sur la même validation que le poids a, ce qui peut rendre l'AUC de a légèrement optimiste.</li>
+</ul>
+<h2 class="nonum">Perspectives</h2>
+<ul>
+<li>Constituer un jeu de données aligné sur les trois modalités, pour valider le mode complet et entraîner un méta-modèle.</li>
+<li>Calibrer les scores, par exemple avec la méthode de Platt [14] ou une régression isotonique.</li>
+<li>Ajouter des données multilingues et une lecture du texte des captures (OCR) pour relier l'image et le contenu.</li>
+<li>Intégrer des variables réseau calculées en direct (âge du domaine, certificat TLS).</li>
+<li>Développer une extension de navigateur qui analyse automatiquement les pages visitées.</li>
+</ul>
+
+<!-- ===================================================== BIBLIOGRAPHIE -->
+<h1 class="chap nonum">Bibliographie</h1>
+<ol class="biblio">
+<li>J. H. Friedman. Greedy function approximation: a gradient boosting machine. <i>Annals of Statistics</i>, 29(5):1189–1232, 2001.</li>
+<li>A. Howard, M. Sandler, G. Chu, L.-C. Chen, B. Chen, M. Tan, W. Wang, Y. Zhu, R. Pang, V. Vasudevan, Q. V. Le et H. Adam. Searching for MobileNetV3. In <i>Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)</i>, 2019.</li>
+<li>M. Zaharia et al. Apache Spark: a unified engine for big data processing. <i>Communications of the ACM</i>, 59(11):56–65, 2016.</li>
+<li>X. Meng et al. MLlib: machine learning in Apache Spark. <i>Journal of Machine Learning Research</i>, 17(34):1–7, 2016.</li>
+<li>G. Salton et C. Buckley. Term-weighting approaches in automatic text retrieval. <i>Information Processing &amp; Management</i>, 24(5):513–523, 1988.</li>
+<li>C. G. M. Snoek, M. Worring et A. W. M. Smeulders. Early versus late fusion in semantic video analysis. In <i>Proceedings of the 13th ACM International Conference on Multimedia</i>, 2005.</li>
+<li>A. Paszke et al. PyTorch: an imperative style, high-performance deep learning library. In <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 2019.</li>
+<li>J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li et L. Fei-Fei. ImageNet: a large-scale hierarchical image database. In <i>IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</i>, 2009.</li>
+<li>D. H. Wolpert. Stacked generalization. <i>Neural Networks</i>, 5(2):241–259, 1992.</li>
+<li>I. Loshchilov et F. Hutter. Decoupled weight decay regularization. In <i>International Conference on Learning Representations (ICLR)</i>, 2019.</li>
+<li>Anti-Phishing Working Group (APWG). <i>Phishing Activity Trends Reports</i>. https://apwg.org/trendsreports/</li>
+<li>Jeu de données de phishing Zenodo V2.0 : URL étiquetées et captures d'écran. Dépôt Zenodo, https://zenodo.org</li>
+<li>Jeu de données Phish360 : pages de phishing et pages légitimes (URL, HTML, texte).</li>
+<li>J. Platt. Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. In <i>Advances in Large Margin Classifiers</i>, MIT Press, 1999.</li>
+<li>S. Ramírez. FastAPI. https://fastapi.tiangolo.com</li>
+<li>Docker Inc. Docker documentation. https://docs.docker.com</li>
+</ol>
+
+<!-- ===================================================== ANNEXES -->
+<h1 class="chap appendix"><span class="chapnum">Annexe A</span>Organisation du dépôt</h1>
+<p>Le code source est disponible sur GitHub : <code>https://github.com/inesdabbebi/projet-bigdata-deep</code>. Les données brutes ne sont pas incluses en raison de leur taille.</p>
+<table class="bt">
+<caption><span class="cap-label">Tableau A.1</span> – Notebooks du projet, dans l'ordre d'exécution</caption>
+<tr><th style="width:34%">Notebook</th><th>Contenu</th></tr>
+<tr><td><code>Zenodo_dataset_notebook00</code></td><td>Association URL ↔ capture sans visiter les sites, contrôle d'intégrité des images</td></tr>
+<tr><td><code>zenodo_dataset_notebook01</code></td><td>Préparation Spark, domaine enregistrable, doublons d'images, découpage</td></tr>
+<tr><td><code>zenodo_dataset_notebook02</code></td><td>Comparaison LR, RF, GBT pour l'URL Zenodo</td></tr>
+<tr><td><code>zenodo_dataset_notebook03</code></td><td>Entraînement et évaluation de MobileNetV3-Small</td></tr>
+<tr><td><code>Phish360_cleaning_notebook04</code></td><td>Préparation Phish360 avec Spark</td></tr>
+<tr><td><code>phish360-notebook05</code></td><td>Comparaison des modèles d'URL Phish360</td></tr>
+<tr><td><code>phish360-notebook06</code></td><td>Modèle de texte TF-IDF + régression logistique</td></tr>
+<tr><td><code>notebook07</code></td><td>Intégration Zenodo + Phish360, recherche de pages communes</td></tr>
+<tr><td><code>08_Hierarchical_Late_Fusion</code></td><td>Mise en place de la fusion hiérarchique</td></tr>
+<tr><td><code>09_Final_Model_Evaluation</code></td><td>Évaluation finale, intervalles de confiance, erreurs</td></tr>
+<tr><td><code>10_Phishing_Backend_API_Test</code></td><td>Construction et test de l'API</td></tr>
+<tr><td><code>11_Zenodo_Live_URL_Detection</code></td><td>Variables d'URL calculées en direct</td></tr>
+</table>
+<table class="bt">
+<caption><span class="cap-label">Tableau A.2</span> – Principaux dossiers et fichiers de l'application</caption>
+<tr><th style="width:42%">Chemin</th><th>Contenu</th></tr>
+<tr><td><code>phishing_backend_test/app.py</code></td><td>API FastAPI et ses routes</td></tr>
+<tr><td><code>phishing_backend_test/model_engine.py</code></td><td>Chargement des modèles, inférence, fusion, explication</td></tr>
+<tr><td><code>phishing_backend_test/url_reputation.py</code></td><td>Couche de réputation de l'URL</td></tr>
+<tr><td><code>phishing_backend_test/fit_fusion.py</code></td><td>Ajustement de a, b, α et des seuils</td></tr>
+<tr><td><code>phishing_backend_test/train_*.py</code></td><td>Réentraînement du modèle d'URL sur le domaine et du modèle de texte v2</td></tr>
+<tr><td><code>phishing_backend_test/Dockerfile</code>, <code>docker-compose.yml</code></td><td>Image et service Docker</td></tr>
+<tr><td><code>model_results/</code>, <code>phish360_output/models/</code></td><td>Modèles entraînés et leurs métriques</td></tr>
+<tr><td><code>hierarchical_fusion_output/</code></td><td>Configuration de la fusion et rapport d'ajustement</td></tr>
+<tr><td><code>index (3).html</code></td><td>Interface web</td></tr>
+<tr><td><code>exemples_test/</code></td><td>Pages d'exemple légitime et phishing</td></tr>
+</table>
+
+<h1 class="chap appendix"><span class="chapnum">Annexe B</span>Paramètres de référence</h1>
+<table class="bt">
+<caption><span class="cap-label">Tableau B.1</span> – Récapitulatif des paramètres du système déployé</caption>
+<tr><th style="width:34%">Élément</th><th>Valeur</th></tr>
+<tr><td>Découpage</td><td>70 / 10 / 20 par domaine enregistrable (xxhash64), graine 42</td></tr>
+<tr><td>GBT URL domaine</td><td>12 variables · maxIter 120 · maxDepth 5 · stepSize 0,1 · subsamplingRate 0,8 · seuil 0,5</td></tr>
+<tr><td>GBT URL lexicale</td><td>10 variables · maxIter 60 · maxDepth 5 · stepSize 0,1 · seuil 0,40</td></tr>
+<tr><td>MobileNetV3-Small</td><td>224 × 224 · normalisation ImageNet · AdamW lr 3·10<sup>−4</sup> · 4 époques · seuil 0,5</td></tr>
+<tr><td>Texte (v2)</td><td>HashingTF 65 536 · IDF · L2 · LR regParam 0,03 · classes pondérées · seuil 0,26</td></tr>
+<tr><td>Fusion</td><td>a = 0,45 · b = 0,05 · α = 0,5</td></tr>
+<tr><td>Seuils par mode</td><td>URL seule 0,64 · URL + capture 0,23 · URL + texte 0,50 · complet 0,36</td></tr>
+<tr><td>Fiabilité du texte</td><td>r = 0,15 + 0,85 · min(1, n / 1 000)</td></tr>
+<tr><td>Règle des seuils</td><td>Rappel maximal avec un taux de fausses alertes ≤ 5 % en validation</td></tr>
+</table>
+</body></html>
